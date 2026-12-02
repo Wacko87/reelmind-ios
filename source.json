@@ -12,6 +12,12 @@
       "iconURL": "https://raw.githubusercontent.com/Wacko87/reelmind-ios/main/ReelMind/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
       "tintColor": "6366F1",
       "category": "productivity",
+      "screenshotURLs": [
+        "https://raw.githubusercontent.com/Wacko87/reelmind-ios/main/assets/screenshots/01_vault.png",
+        "https://raw.githubusercontent.com/Wacko87/reelmind-ios/main/assets/screenshots/02_prompt_studio.png",
+        "https://raw.githubusercontent.com/Wacko87/reelmind-ios/main/assets/screenshots/03_ask_vault.png",
+        "https://raw.githubusercontent.com/Wacko87/reelmind-ios/main/assets/screenshots/04_settings.png"
+      ],
       "versions": [
         {
           "version": "1.7.0",
