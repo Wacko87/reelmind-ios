@@ -119,7 +119,8 @@ for en_str, es_str in translations.items():
         }
     }
 
-output_path = "/Users/wacko87/Desktop/Creacion Apps en Xcode/ReelMind/Resources/Localizable.xcstrings"
+from pathlib import Path
+output_path = str(Path(__file__).resolve().parent.parent / "ReelMind/Resources/Localizable.xcstrings")
 with open(output_path, "w", encoding="utf-8") as f:
     json.dump(catalog, f, ensure_ascii=False, indent=2)
 

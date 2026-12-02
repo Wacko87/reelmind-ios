@@ -5,9 +5,9 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUTPUT_DIR="${PROJECT_DIR}/build/IPA"
 APP_PATH="${PROJECT_DIR}/build/DeviceDerivedData/Build/Products/Release-iphoneos/ReelMind.app"
 
-ICLOUD_ROOT="/Users/wacko87/Library/Mobile Documents/com~apple~CloudDocs"
+ICLOUD_ROOT="${HOME}/Library/Mobile Documents/com~apple~CloudDocs"
 ICLOUD_DOWNLOADS="${ICLOUD_ROOT}/Downloads"
-ICLOUD_OBSIDIAN="/Users/wacko87/Library/Mobile Documents/iCloud~md~obsidian/Documents/Apps Xcode"
+ICLOUD_OBSIDIAN="${HOME}/Library/Mobile Documents/iCloud~md~obsidian/Documents/Apps Xcode"
 
 echo "==> 1. Compiling ReelMind for iOS Device (Release)..."
 xcodebuild -project "${PROJECT_DIR}/ReelMind.xcodeproj" \
@@ -28,8 +28,8 @@ rm -rf Payload/
 
 echo "==> 3. Distributing ReelMind.ipa to iCloud Drive & Desktop..."
 VERSION_IPA="ReelMind_v1.7_Refined.ipa"
-cp "${OUTPUT_DIR}/ReelMind.ipa" "/Users/wacko87/Desktop/${VERSION_IPA}"
-echo "  -> Copied directly to Mac Desktop: /Users/wacko87/Desktop/${VERSION_IPA}"
+cp "${OUTPUT_DIR}/ReelMind.ipa" "${HOME}/Desktop/${VERSION_IPA}"
+echo "  -> Copied directly to Mac Desktop: ${HOME}/Desktop/${VERSION_IPA}"
 
 if [ -d "${ICLOUD_ROOT}" ]; then
     cp "${OUTPUT_DIR}/ReelMind.ipa" "${ICLOUD_ROOT}/ReelMind.ipa"
