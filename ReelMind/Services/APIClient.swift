@@ -49,7 +49,7 @@ public final class APIClient: Sendable {
 
     private func executeData(for request: URLRequest) async throws -> (Data, URLResponse) {
         do {
-            return try await executeData(for: request)
+            return try await session.data(for: request)
         } catch let urlError as URLError {
             if urlError.code == .cannotConnectToHost || urlError.code == .timedOut || urlError.code == .networkConnectionLost || urlError.code == .cannotFindHost {
                 let msg = Locale.current.language.languageCode?.identifier == "es"
