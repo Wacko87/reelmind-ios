@@ -24,7 +24,7 @@
           "date": "2026-12-02",
           "localizedDescription": "v1.7.1: corregido cierre automático tras desbloquear Face ID (recursión en APIClient).",
           "downloadURL": "https://github.com/Wacko87/reelmind-ios/releases/latest/download/ReelMind.ipa",
-          "size": 1883113,
+          "size": 1883114,
           "minOSVersion": "17.0"
         },
         {
