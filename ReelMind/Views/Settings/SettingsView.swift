@@ -46,7 +46,7 @@ public struct SettingsView: View {
                         HStack(spacing: 8) {
                             Image(systemName: "info.circle.fill")
                                 .foregroundStyle(Color.accentColor)
-                            Text("En Modo Servidor, tu instancia de Unraid utiliza la clave configurada en su backend. La clave local es opcional como respaldo.")
+                            Text("In Server Mode, your self-hosted instance uses the key configured in its backend. The local key is optional as a backup.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -217,7 +217,7 @@ public struct SettingsView: View {
                 } header: {
                     Text("Advanced Setup")
                 } footer: {
-                    Text("Server mode connects to your self-hosted instance, downloading the actual video with yt-dlp to extract text on screen (OCR), prompts, and audio with 100% fidelity.")
+                    Text("Server mode connects to your self-hosted instance for cloud-side analysis and synchronization.")
                 }
 
                 // Section 3: Security & Privacy
@@ -286,6 +286,10 @@ public struct SettingsView: View {
                         Spacer()
                         Text("Zero Data Collection")
                             .foregroundStyle(.secondary)
+                    }
+
+                    Link(destination: URL(string: "https://github.com/Wacko87/reelmind-ios/blob/main/PrivacyPolicy.md")!) {
+                        Label("Privacy Policy", systemImage: "hand.raised.fill")
                     }
                 }
             }

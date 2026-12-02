@@ -22,23 +22,24 @@ final class ShareViewController: UIViewController {
             guard let attachments = item.attachments else { continue }
             for provider in attachments {
                 if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
-                    provider.loadItem(forTypeIdentifier: UTType.url.identifier, options: nil) { [weak self] (url, _) in
-                        if let shareURL = url as? URL {
-                            Task { @MainActor in
-                                self?.detectedURL = shareURL.absoluteString
-                                self?.presentShareView()
+                    provider.loadItem(forTypeIdentifier: UTType.url.identifier, options: nil) { [weak self] (item, _) in
+                        let urlString = (item as? URL)?.absoluteString
+                        Task { @MainActor in
+                            if let urlString {
+                                self?.detectedURL = urlString
                             }
+                            self?.presentShareView()
                         }
                     }
                     return
                 } else if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
-                    provider.loadItem(forTypeIdentifier: UTType.plainText.identifier, options: nil) { [weak self] (text, _) in
-                        if let rawText = text as? String {
-                            let extracted = self?.extractURL(from: rawText) ?? rawText
-                            Task { @MainActor in
-                                self?.detectedURL = extracted
-                                self?.presentShareView()
+                    provider.loadItem(forTypeIdentifier: UTType.plainText.identifier, options: nil) { [weak self] (item, _) in
+                        let rawText = item as? String
+                        Task { @MainActor in
+                            if let rawText {
+                                self?.detectedURL = self?.extractURL(from: rawText) ?? rawText
                             }
+                            self?.presentShareView()
                         }
                     }
                     return

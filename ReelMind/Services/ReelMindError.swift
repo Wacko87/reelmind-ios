@@ -37,7 +37,7 @@ public enum ReelMindError: LocalizedError, Sendable {
                     ? "Instagram requiere inicio de sesión para acceder a este reel. El contenido pertenece a una cuenta privada, tiene restricción de edad o Meta ha bloqueado temporalmente el acceso público anónimo."
                     : "Instagram requires login to view this reel. The content is private, age-restricted, or Meta has restricted anonymous access."
             }
-            if message.contains("yt-dlp") || message.contains("ERROR:") {
+            if message.contains("extractor") || message.contains("ERROR:") {
                 var cleaned = message.replacingOccurrences(of: #"ERROR:\s*\[[^\]]+\]\s*[^:]*:\s*"#, with: "", options: .regularExpression)
                 if let idx = cleaned.range(of: "Check if this post is accessible") {
                     cleaned = String(cleaned[..<idx.lowerBound])

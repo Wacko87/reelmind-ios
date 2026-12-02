@@ -9,7 +9,7 @@ public final class SettingsViewModel {
     public var geminiModel: String = "gemini-3.5-flash-lite"
 
     // Optional Homelab / Server Mode
-    public var useServerMode: Bool = true
+    public var useServerMode: Bool = false
     public var serverURL: String = ""
     public var apiToken: String = ""
 
@@ -51,8 +51,8 @@ public final class SettingsViewModel {
         if UserDefaults.standard.object(forKey: "reelmind_use_server_mode") != nil {
             self.useServerMode = UserDefaults.standard.bool(forKey: "reelmind_use_server_mode")
         } else {
-            self.useServerMode = true
-            UserDefaults.standard.set(true, forKey: "reelmind_use_server_mode")
+            self.useServerMode = false
+            UserDefaults.standard.set(false, forKey: "reelmind_use_server_mode")
         }
 
         let savedURL = UserDefaults.standard.string(forKey: "reelmind_server_url") ?? ""
@@ -141,8 +141,6 @@ public final class SettingsViewModel {
         do {
             let success = try await APIClient.shared.registerUser(username: cleanUser, pin: cleanPin)
             if success {
-                self.apiToken = cleanPin
-                saveSettings()
                 serverConnectionSuccess = true
                 serverStatusMessage = Locale.current.language.languageCode?.identifier == "es"
                     ? "¡Cuenta @\(cleanUser) registrada y conectada con éxito!"
