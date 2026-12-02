@@ -31,3 +31,11 @@ Docs
 *.p12
 *.mobileprovision
 
+
+# Privacy & Local Tooling
+AGENTS.md
+GEMINI.md
+gemini.md
+Secrets.xcconfig
+*.ipa
+Paladar/

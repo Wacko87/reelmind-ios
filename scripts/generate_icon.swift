@@ -130,7 +130,8 @@ guard let tiffData = image.tiffRepresentation,
     exit(1)
 }
 
-let outputPath = "/Users/wacko87/Desktop/Creacion Apps en Xcode/ReelMind/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"
+let projectRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().path
+let outputPath = "\(projectRoot)/ReelMind/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"
 do {
     try pngData.write(to: URL(fileURLWithPath: outputPath))
     print("✅ AppIcon-1024.png generated successfully at \(outputPath)")
