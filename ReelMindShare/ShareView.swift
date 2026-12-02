@@ -91,7 +91,8 @@ public struct ShareView: View {
                         case .success(let title):
                             isSuccess = true
                             statusMessage = "Saved: \(title)"
-                            try? await Task.sleep(nanoseconds: 1_200_000_000)
+                            try? await Task.sleep(for: .seconds(1.2))
+                            guard !Task.isCancelled else { return }
                             onDismiss()
                         case .failure(let error):
                             isSuccess = false

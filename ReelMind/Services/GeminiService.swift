@@ -329,7 +329,7 @@ public final class GeminiService: Sendable {
                     if isTemporary {
                         lastError = ReelMindError.serverError(message: "Gemini API (\(currentModel)): \(errorMessage)")
                         if attempt < maxAttempts {
-                            try? await Task.sleep(nanoseconds: backoffSeconds)
+                            try await Task.sleep(nanoseconds: backoffSeconds)
                             backoffSeconds *= 2
                             continue
                         }
@@ -350,7 +350,7 @@ public final class GeminiService: Sendable {
                         throw error
                     }
                     if attempt < maxAttempts {
-                        try? await Task.sleep(nanoseconds: backoffSeconds)
+                        try await Task.sleep(nanoseconds: backoffSeconds)
                         backoffSeconds *= 2
                     }
                 }

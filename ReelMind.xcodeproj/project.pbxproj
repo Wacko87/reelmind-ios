@@ -57,6 +57,7 @@
 		BE79E2323C3563A0DFDBAC8C /* AppLockService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E9C691A1665BD5D76998431 /* AppLockService.swift */; };
 		C57781A83B7C9BD592B1A594 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5743F77523A578756A34D48C /* AppSettings.swift */; };
 		DD371D194ECA9386F7EB7D09 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25E6ECCB3F3E1F83A845D026 /* ShareViewController.swift */; };
+		E6D69AEB4D41FE38578BADBD /* ReelMindTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C712814689736512D3E25C8 /* ReelMindTests.swift */; };
 		F188603C50B491DD6FD3C48E /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F57184DD4C0457E1A402E9A /* SettingsViewModel.swift */; };
 		F1D709C68FBAD5EE4E6C888C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = BC27D87948011DF9B7641676 /* PrivacyInfo.xcprivacy */; };
 		F2D68D525432A2FC8A79CF0C /* SecurityAuditLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EA93686958C4E652895EA2F /* SecurityAuditLogger.swift */; };
@@ -71,6 +72,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 6A1D88B3B55C44B7D6D350FC;
 			remoteInfo = ReelMindShare;
+		};
+		3C3F1D637A015BB076FD9518 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9E434F2379443EB20CB714C7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BE981ACF779C98D8F70EB31C;
+			remoteInfo = ReelMind;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -89,6 +97,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		03708934DD67820C6D415BE3 /* ReelMindTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ReelMindTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		042D08C1E06B8815EFB9349E /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 		0C83CCEA210FEEF39FA032D8 /* Organization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Organization.swift; sourceTree = "<group>"; };
 		18775950992C5DBD2364DE52 /* ReelMindShare.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ReelMindShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -108,6 +117,7 @@
 		6EB18E559BF21E26E5EDE4BA /* PromptsSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptsSectionView.swift; sourceTree = "<group>"; };
 		7B1309F78AD30D79BAED04C0 /* IngestionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionViewModel.swift; sourceTree = "<group>"; };
 		89C1E347AAA17F3F082C6FA0 /* PromptVariation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptVariation.swift; sourceTree = "<group>"; };
+		8C712814689736512D3E25C8 /* ReelMindTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelMindTests.swift; sourceTree = "<group>"; };
 		8E731E0677D99EF801D59631 /* VaultRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultRepository.swift; sourceTree = "<group>"; };
 		91886C53D417ACB6F9528DA5 /* ShareExtensionTip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareExtensionTip.swift; sourceTree = "<group>"; };
 		929804D44F13BAB2786D4E7C /* StepsSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepsSectionView.swift; sourceTree = "<group>"; };
@@ -186,11 +196,20 @@
 			path = Ingestion;
 			sourceTree = "<group>";
 		};
+		457B530DB828E4DA73D848E3 /* ReelMindTests */ = {
+			isa = PBXGroup;
+			children = (
+				8C712814689736512D3E25C8 /* ReelMindTests.swift */,
+			);
+			path = ReelMindTests;
+			sourceTree = "<group>";
+		};
 		50BC106818C10326821C6DC5 = {
 			isa = PBXGroup;
 			children = (
 				554DFB4471F48EB22225364B /* ReelMind */,
 				D8AD1D283B1DAB2117B04D47 /* ReelMindShare */,
+				457B530DB828E4DA73D848E3 /* ReelMindTests */,
 				D190126403F37D30309778D5 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -287,6 +306,7 @@
 			children = (
 				AD1CCC8B855287706183A946 /* ReelMind.app */,
 				18775950992C5DBD2364DE52 /* ReelMindShare.appex */,
+				03708934DD67820C6D415BE3 /* ReelMindTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -313,6 +333,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		63B4D3850893B0247AA15BA6 /* ReelMindTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 18ACA27198C67CB055D3B93B /* Build configuration list for PBXNativeTarget "ReelMindTests" */;
+			buildPhases = (
+				E2E9AA5EDB85687822033EE4 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3CF9A48C23C8B5916C7D3C18 /* PBXTargetDependency */,
+			);
+			name = ReelMindTests;
+			packageProductDependencies = (
+			);
+			productName = ReelMindTests;
+			productReference = 03708934DD67820C6D415BE3 /* ReelMindTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		6A1D88B3B55C44B7D6D350FC /* ReelMindShare */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 45C5FD12DF49FD7683F11260 /* Build configuration list for PBXNativeTarget "ReelMindShare" */;
@@ -379,6 +417,7 @@
 			targets = (
 				BE981ACF779C98D8F70EB31C /* ReelMind */,
 				6A1D88B3B55C44B7D6D350FC /* ReelMindShare */,
+				63B4D3850893B0247AA15BA6 /* ReelMindTests */,
 			);
 		};
 /* End PBXProject section */
@@ -469,9 +508,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E2E9AA5EDB85687822033EE4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E6D69AEB4D41FE38578BADBD /* ReelMindTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		3CF9A48C23C8B5916C7D3C18 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BE981ACF779C98D8F70EB31C /* ReelMind */;
+			targetProxy = 3C3F1D637A015BB076FD9518 /* PBXContainerItemProxy */;
+		};
 		8E7E00B3A968BB30E1458C9A /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 6A1D88B3B55C44B7D6D350FC /* ReelMindShare */;
@@ -544,10 +596,46 @@
 			};
 			name = Debug;
 		};
+		2B3EDE0187C72B161E922DB5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.reelmind.app.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ReelMind.app/ReelMind";
+			};
+			name = Debug;
+		};
+		4B2003838C77EFD3E437EFFD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.reelmind.app.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ReelMind.app/ReelMind";
+			};
+			name = Release;
+		};
 		5EE832723D9B1A90CD45E970 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_ENTITLEMENTS = ReelMindShare/ReelMindShare.entitlements;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ReelMindShare/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -568,7 +656,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_ENTITLEMENTS = ReelMind/App/ReelMind.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ReelMind/App/Info.plist;
@@ -589,7 +677,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_ENTITLEMENTS = ReelMind/App/ReelMind.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ReelMind/App/Info.plist;
@@ -608,7 +696,7 @@
 		85CCDE556C018DF24133E081 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_ENTITLEMENTS = ReelMindShare/ReelMindShare.entitlements;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ReelMindShare/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -684,6 +772,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		18ACA27198C67CB055D3B93B /* Build configuration list for PBXNativeTarget "ReelMindTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2B3EDE0187C72B161E922DB5 /* Debug */,
+				4B2003838C77EFD3E437EFFD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		266B2F483D9439DBE4903B37 /* Build configuration list for PBXNativeTarget "ReelMind" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
