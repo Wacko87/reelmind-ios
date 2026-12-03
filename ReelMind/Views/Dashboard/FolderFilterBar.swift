@@ -11,7 +11,7 @@ public struct FolderFilterBar: View {
 
     public var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 Button {
                     selectedFolderId = nil
                 } label: {
@@ -19,12 +19,11 @@ public struct FolderFilterBar: View {
                         Image(systemName: "tray.fill")
                         Text("All")
                     }
-                    .font(.subheadline.weight(.medium))
+                    .font(.subheadline.weight(.bold))
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
-                    .background(selectedFolderId == nil ? Color.accentColor : Color(.secondarySystemFill))
-                    .foregroundStyle(selectedFolderId == nil ? .white : .primary)
-                    .clipShape(Capsule())
+                    .foregroundStyle(NeoBrutalTheme.ink)
+                    .neoBrutalPill(background: selectedFolderId == nil ? NeoBrutalTheme.lime : NeoBrutalTheme.card)
                 }
                 .accessibilityLabel("Show all folders")
 
@@ -40,22 +39,23 @@ public struct FolderFilterBar: View {
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
-                                    .background(selectedFolderId == folder.id ? Color.white.opacity(0.25) : Color(.tertiarySystemFill))
-                                    .clipShape(Capsule())
+                                    .background(NeoBrutalTheme.yellow, in: Capsule())
+                                    .overlay(Capsule().stroke(NeoBrutalTheme.ink, lineWidth: 1))
                             }
                         }
-                        .font(.subheadline.weight(.medium))
+                        .font(.subheadline.weight(.bold))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .background(selectedFolderId == folder.id ? Color.accentColor : Color(.secondarySystemFill))
-                        .foregroundStyle(selectedFolderId == folder.id ? .white : .primary)
-                        .clipShape(Capsule())
+                        .foregroundStyle(NeoBrutalTheme.ink)
+                        .neoBrutalPill(
+                            background: selectedFolderId == folder.id ? NeoBrutalTheme.lime : NeoBrutalTheme.card
+                        )
                     }
                     .accessibilityLabel("Filter by folder \(folder.name)")
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 4)
+            .padding(.vertical, 8)
         }
     }
 }
