@@ -316,6 +316,8 @@ public struct SettingsView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(NeoBrutalTheme.canvas.ignoresSafeArea())
             .confirmationDialog("Restore Initial Samples?", isPresented: $viewModel.showRestoreConfirmation, titleVisibility: .visible) {
                 Button("Restore Samples", role: .destructive) {
                     Task {

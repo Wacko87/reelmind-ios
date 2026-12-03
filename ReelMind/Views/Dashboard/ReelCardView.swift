@@ -9,28 +9,22 @@ public struct ReelCardView: View {
         self.onToggleFavorite = onToggleFavorite
     }
 
-    private var platformBadgeColor: Color {
-        switch reel.platform.lowercased() {
-        case "instagram": return .purple
-        case "tiktok": return .black
-        case "youtube": return .red
-        case "x", "twitter": return .blue
-        default: return .gray
-        }
-    }
-
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Header: Platform & Favorite Toggle
+            // Header: Platform Badge & Favorite Toggle
             HStack {
-                HStack(spacing: 4) {
+                HStack(spacing: 5) {
                     Circle()
-                        .fill(platformBadgeColor)
-                        .frame(width: 8, height: 8)
-                    Text(reel.platform.capitalized)
-                        .font(.caption.bold())
-                        .foregroundStyle(.secondary)
+                        .fill(NeoBrutalTheme.ink)
+                        .frame(width: 7, height: 7)
+                    Text(reel.platform.uppercased())
+                        .font(.caption2.weight(.heavy))
+                        .foregroundStyle(NeoBrutalTheme.ink)
                 }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(NeoBrutalTheme.yellow, in: Capsule())
+                .overlay(Capsule().stroke(NeoBrutalTheme.ink, lineWidth: 1.5))
 
                 Spacer()
 
@@ -39,14 +33,14 @@ public struct ReelCardView: View {
                         Image(systemName: "clock")
                         Text(time)
                     }
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(NeoBrutalTheme.muted)
                 }
 
                 Button(action: onToggleFavorite) {
                     Image(systemName: reel.status == "favorite" ? "heart.fill" : "heart")
-                        .foregroundStyle(reel.status == "favorite" ? .red : .secondary)
-                        .font(.subheadline)
+                        .foregroundStyle(reel.status == "favorite" ? .red : NeoBrutalTheme.ink)
+                        .font(.subheadline.weight(.bold))
                 }
                 .buttonStyle(.plain)
                 .sensoryFeedback(.impact(weight: .medium), trigger: reel.status == "favorite")
@@ -55,14 +49,14 @@ public struct ReelCardView: View {
 
             // Title
             Text(reel.title)
-                .font(.headline)
+                .font(.headline.weight(.heavy))
                 .lineLimit(2)
-                .foregroundStyle(.primary)
+                .foregroundStyle(NeoBrutalTheme.ink)
 
             // Executive Summary
             Text(reel.summary)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(NeoBrutalTheme.muted)
                 .lineLimit(3)
 
             // AI Tools Pills
@@ -71,12 +65,15 @@ public struct ReelCardView: View {
                     HStack(spacing: 6) {
                         ForEach(reel.aiTools, id: \.self) { tool in
                             Text(tool)
-                                .font(.caption2.weight(.semibold))
-                                .padding(.horizontal, 8)
+                                .font(.caption2.weight(.bold))
+                                .padding(.horizontal, 9)
                                 .padding(.vertical, 4)
-                                .background(Color.accentColor.opacity(0.12))
-                                .foregroundStyle(Color.accentColor)
-                                .clipShape(.rect(cornerRadius: 6))
+                                .background(NeoBrutalTheme.lime, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .stroke(NeoBrutalTheme.ink, lineWidth: 1.5)
+                                )
+                                .foregroundStyle(NeoBrutalTheme.ink)
                         }
                     }
                 }
@@ -86,29 +83,28 @@ public struct ReelCardView: View {
             HStack {
                 if !reel.prompts.isEmpty {
                     Label("\(reel.prompts.count) Prompts", systemImage: "sparkles")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(NeoBrutalTheme.ink)
                 }
 
                 if !reel.keySteps.isEmpty {
                     Label("\(reel.keySteps.count) Steps", systemImage: "list.number")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(NeoBrutalTheme.ink)
                 }
 
                 Spacer()
 
-                Text(reel.difficulty)
-                    .font(.caption2.weight(.medium))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Color(.tertiarySystemFill))
-                    .clipShape(Capsule())
+                Text(reel.difficulty.uppercased())
+                    .font(.caption2.weight(.heavy))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(NeoBrutalTheme.canvas, in: Capsule())
+                    .overlay(Capsule().stroke(NeoBrutalTheme.ink, lineWidth: 1.25))
+                    .foregroundStyle(NeoBrutalTheme.ink)
             }
         }
         .padding(16)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(.rect(cornerRadius: 16))
-        .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 3)
+        .neoBrutalCard(background: NeoBrutalTheme.card, cornerRadius: 14, shadowOffset: 4)
     }
 }

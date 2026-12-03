@@ -64,8 +64,7 @@ public struct AskVaultView: View {
 
                         TextField("e.g. Which tool creates cinematic 3D avatars?", text: $viewModel.questionInput)
                             .padding(12)
-                            .background(Color(.secondarySystemGroupedBackground))
-                            .clipShape(.rect(cornerRadius: 12))
+                            .neoBrutalCard(background: NeoBrutalTheme.card, cornerRadius: 12, shadowOffset: 2)
 
                         if viewModel.questionInput.isEmpty {
                             Button {
@@ -166,7 +165,7 @@ public struct AskVaultView: View {
                 }
                 .padding(.vertical, 16)
             }
-            .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            .background(NeoBrutalTheme.canvas.ignoresSafeArea())
             .navigationTitle("Ask Vault")
             .task {
                 await viewModel.loadOrganizations()

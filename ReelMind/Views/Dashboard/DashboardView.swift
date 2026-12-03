@@ -27,26 +27,25 @@ public struct DashboardView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "sparkles")
-                                .font(.title2)
-                                .foregroundStyle(Color.accentColor)
+                                .font(.title2.weight(.bold))
+                                .foregroundStyle(NeoBrutalTheme.ink)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Activate Free Gemini AI")
-                                    .font(.subheadline.bold())
-                                    .foregroundStyle(.primary)
+                                    .font(.subheadline.weight(.heavy))
+                                    .foregroundStyle(NeoBrutalTheme.ink)
                                 Text("Tap here to add your free Gemini key in 1 click & analyze reels.")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(NeoBrutalTheme.ink.opacity(0.8))
                             }
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .font(.caption.bold())
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(NeoBrutalTheme.ink)
                         }
                         .padding(12)
-                        .background(Color.accentColor.opacity(0.12))
-                        .clipShape(.rect(cornerRadius: 12))
+                        .neoBrutalCard(background: NeoBrutalTheme.yellow, cornerRadius: 12, shadowOffset: 3)
                         .padding(.horizontal, 16)
-                        .padding(.vertical, 4)
+                        .padding(.vertical, 6)
                     }
                     .buttonStyle(.plain)
                 }
@@ -141,12 +140,13 @@ public struct DashboardView: View {
                         }
                     }
                     .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
                     .refreshable {
                         await viewModel.loadData()
                     }
                 }
             }
-            .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            .background(NeoBrutalTheme.canvas.ignoresSafeArea())
             .navigationTitle("ReelMind")
             .navigationDestination(for: Reel.self) { reel in
                 ReelDetailView(reel: reel)

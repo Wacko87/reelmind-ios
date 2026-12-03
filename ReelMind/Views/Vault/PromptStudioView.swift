@@ -69,18 +69,20 @@ public struct PromptStudioView: View {
                                     Text("Optimize with Gemini")
                                 }
                             }
-                            .font(.headline)
-                            .foregroundStyle(.white)
+                            .font(.headline.weight(.heavy))
+                            .foregroundStyle(NeoBrutalTheme.ink)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(viewModel.promptInput.isEmpty || viewModel.isOptimizing ? Color.gray : Color.accentColor)
-                            .clipShape(.rect(cornerRadius: 12))
+                            .neoBrutalCard(
+                                background: viewModel.promptInput.isEmpty || viewModel.isOptimizing ? NeoBrutalTheme.canvas : NeoBrutalTheme.lime,
+                                cornerRadius: 12,
+                                shadowOffset: 3
+                            )
                         }
                         .disabled(viewModel.promptInput.isEmpty || viewModel.isOptimizing)
                     }
                     .padding(16)
-                    .background(Color(.secondarySystemGroupedBackground))
-                    .clipShape(.rect(cornerRadius: 16))
+                    .neoBrutalCard(background: NeoBrutalTheme.card, cornerRadius: 16, shadowOffset: 4)
                     .padding(.horizontal, 16)
 
                     // Results
@@ -144,6 +146,7 @@ public struct PromptStudioView: View {
                 .padding(.vertical, 16)
             }
             .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            .background(NeoBrutalTheme.canvas.ignoresSafeArea())
             .navigationTitle("Prompt Studio")
             .sensoryFeedback(.success, trigger: viewModel.copyAlert)
             .alert("Prompt Copied!", isPresented: $viewModel.copyAlert) {
