@@ -73,7 +73,10 @@ public final class SettingsViewModel {
         let trimmedURL = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedToken = apiToken.trimmingCharacters(in: .whitespacesAndNewlines)
         UserDefaults.standard.set(trimmedURL, forKey: "reelmind_server_url")
-        KeychainService.shared.save(key: "reelmind_api_token", value: trimmedToken)
+        // Do not store a raw short PIN in the Bearer token Keychain slot; only persist full tokens or explicit clear.
+        if trimmedToken.isEmpty || trimmedToken.count >= 20 || trimmedToken.contains(".") {
+            KeychainService.shared.save(key: "reelmind_api_token", value: trimmedToken)
+        }
         UserDefaults.standard.removeObject(forKey: "reelmind_api_token")
 
         statusMessage = "Settings saved securely."

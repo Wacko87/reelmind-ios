@@ -152,7 +152,7 @@ public struct SettingsView: View {
                                 Text("Access PIN / Token")
                                     .font(.caption.bold())
                                     .foregroundStyle(.secondary)
-                                SecureField("PIN personal (ej. ****)", text: $viewModel.apiToken)
+                                SecureField("PIN personal", text: $viewModel.apiToken)
                                     .onChange(of: viewModel.apiToken) { _, _ in
                                         viewModel.saveSettings()
                                     }
