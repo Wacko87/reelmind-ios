@@ -238,10 +238,10 @@ public final class GeminiService: Sendable {
         // Enforce rate limiting (Punto 19)
         try await rateLimiter.checkRateLimit()
 
-        var userModel = UserDefaults.standard.string(forKey: "gemini_model") ?? "gemini-3.5-flash-lite"
+        var userModel = UserDefaults.appGroup.string(forKey: "gemini_model") ?? "gemini-3.5-flash-lite"
         if userModel.contains("2.5") {
             userModel = "gemini-3.5-flash-lite"
-            UserDefaults.standard.set(userModel, forKey: "gemini_model")
+            UserDefaults.appGroup.set(userModel, forKey: "gemini_model")
         }
 
         var modelsToTry = [userModel]

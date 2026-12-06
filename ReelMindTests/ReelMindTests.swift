@@ -37,4 +37,13 @@ struct ReelMindTests {
         }
         KeychainService.shared.delete(key: testKey)
     }
+
+    @Test("SettingsViewModel uses shared App Group UserDefaults")
+    @MainActor
+    func settingsUsesSharedAppGroupDefaults() {
+        UserDefaults.appGroup.set(false, forKey: "reelmind_use_server_mode")
+        let vm = SettingsViewModel()
+        #expect(vm.useServerMode == false)
+        #expect(VaultRepository.shared.isServerModeEnabled == false)
+    }
 }

@@ -13,7 +13,8 @@ public final class APIClient: Sendable {
     }
 
     private var currentBaseURL: String {
-        UserDefaults.standard.string(forKey: "reelmind_server_url") ?? ""
+        UserDefaults.migrateSharedKeysIfNeeded()
+        return UserDefaults.appGroup.string(forKey: "reelmind_server_url") ?? ""
     }
 
     private var currentToken: String {
@@ -44,6 +45,23 @@ public final class APIClient: Sendable {
         let token = currentToken.trimmingCharacters(in: .whitespacesAndNewlines)
         if !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+    }
+
+    private func validateResponse(_ response: URLResponse, data: Data? = nil) throws {
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw ReelMindError.invalidResponse(statusCode: -1)
+        }
+        if httpResponse.statusCode == 401 {
+            throw ReelMindError.unauthorized
+        }
+        guard (200...299).contains(httpResponse.statusCode) else {
+            if let data,
+               let errorObj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let detail = errorObj["detail"] as? String {
+                throw ReelMindError.serverError(message: detail)
+            }
+            throw ReelMindError.invalidResponse(statusCode: httpResponse.statusCode)
         }
     }
 
@@ -143,9 +161,7 @@ public final class APIClient: Sendable {
         request.httpBody = try JSONEncoder().encode(update)
 
         let (data, response) = try await executeData(for: request)
-        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-            throw ReelMindError.invalidResponse(statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
+        try validateResponse(response, data: data)
 
         return try JSONDecoder().decode(Reel.self, from: data)
     }
@@ -157,9 +173,7 @@ public final class APIClient: Sendable {
         applyHeaders(to: &request)
 
         let (_, response) = try await executeData(for: request)
-        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-            throw ReelMindError.invalidResponse(statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
+        try validateResponse(response)
     }
 
     // MARK: - Folders Endpoints
@@ -179,9 +193,7 @@ public final class APIClient: Sendable {
         applyHeaders(to: &request)
 
         let (data, response) = try await executeData(for: request)
-        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-            throw ReelMindError.invalidResponse(statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
+        try validateResponse(response, data: data)
 
         return try JSONDecoder().decode([Folder].self, from: data)
     }
@@ -194,9 +206,7 @@ public final class APIClient: Sendable {
         request.httpBody = try JSONEncoder().encode(folderReq)
 
         let (data, response) = try await executeData(for: request)
-        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-            throw ReelMindError.invalidResponse(statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
+        try validateResponse(response, data: data)
 
         return try JSONDecoder().decode(Folder.self, from: data)
     }
@@ -210,9 +220,7 @@ public final class APIClient: Sendable {
         applyHeaders(to: &request)
 
         let (data, response) = try await executeData(for: request)
-        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-            throw ReelMindError.invalidResponse(statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
+        try validateResponse(response, data: data)
 
         return try JSONDecoder().decode([Organization].self, from: data)
     }
@@ -230,9 +238,7 @@ public final class APIClient: Sendable {
         request.httpBody = try JSONSerialization.data(withJSONObject: payload)
 
         let (data, response) = try await executeData(for: request)
-        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-            throw ReelMindError.invalidResponse(statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
+        try validateResponse(response, data: data)
 
         return try JSONDecoder().decode(Organization.self, from: data)
     }
@@ -244,9 +250,7 @@ public final class APIClient: Sendable {
         applyHeaders(to: &request)
 
         let (data, response) = try await executeData(for: request)
-        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-            throw ReelMindError.invalidResponse(statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
+        try validateResponse(response, data: data)
 
         return try JSONDecoder().decode(OrganizationDetail.self, from: data)
     }
@@ -261,13 +265,7 @@ public final class APIClient: Sendable {
         request.httpBody = try JSONSerialization.data(withJSONObject: payload)
 
         let (data, response) = try await executeData(for: request)
-        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-            if let errorObj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let detail = errorObj["detail"] as? String {
-                throw ReelMindError.serverError(message: detail)
-            }
-            throw ReelMindError.invalidResponse(statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
+        try validateResponse(response, data: data)
 
         return try JSONDecoder().decode(OrganizationMember.self, from: data)
     }
@@ -279,9 +277,7 @@ public final class APIClient: Sendable {
         applyHeaders(to: &request)
 
         let (_, response) = try await executeData(for: request)
-        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-            throw ReelMindError.invalidResponse(statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
+        try validateResponse(response)
 
         return true
     }
@@ -296,9 +292,7 @@ public final class APIClient: Sendable {
         request.httpBody = try JSONEncoder().encode(optReq)
 
         let (data, response) = try await executeData(for: request)
-        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-            throw ReelMindError.invalidResponse(statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
+        try validateResponse(response, data: data)
 
         return try JSONDecoder().decode(PromptOptimizeResponse.self, from: data)
     }
@@ -316,9 +310,7 @@ public final class APIClient: Sendable {
         request.httpBody = try JSONEncoder().encode(VaultAskRequest(question: question))
 
         let (data, response) = try await executeData(for: request)
-        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-            throw ReelMindError.invalidResponse(statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
+        try validateResponse(response, data: data)
 
         return try JSONDecoder().decode(VaultAskResponse.self, from: data)
     }
@@ -410,9 +402,7 @@ public final class APIClient: Sendable {
         applyHeaders(to: &request)
 
         let (data, response) = try await executeData(for: request)
-        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-            throw ReelMindError.invalidResponse(statusCode: (response as? HTTPURLResponse)?.statusCode ?? -1)
-        }
+        try validateResponse(response, data: data)
 
         return try JSONDecoder().decode(AuthStatusResponse.self, from: data)
     }

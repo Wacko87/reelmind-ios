@@ -4,7 +4,9 @@ public actor LocalVaultService {
     public static let shared = LocalVaultService()
 
     private var cachedReels: [Reel]?
+    private var cachedReelsModDate: Date?
     private var cachedFolders: [Folder]?
+    private var cachedFoldersModDate: Date?
 
     private var fileManager: FileManager {
         FileManager.default
@@ -65,12 +67,17 @@ public actor LocalVaultService {
 
     // MARK: - Reels Operations
 
+    private func fileModificationDate(for url: URL) -> Date? {
+        (try? fileManager.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+    }
+
     public func loadReels() -> [Reel] {
-        if let cached = cachedReels {
+        Self.createStorageIfNeeded()
+        let diskModDate = fileModificationDate(for: reelsFileURL)
+        if let cached = cachedReels, let diskModDate, diskModDate == cachedReelsModDate {
             return cached
         }
 
-        Self.createStorageIfNeeded()
         guard fileManager.fileExists(atPath: reelsFileURL.path) else {
             let samples = SampleData.initialReels
             saveReels(samples)
@@ -81,6 +88,7 @@ public actor LocalVaultService {
             let data = try Data(contentsOf: reelsFileURL)
             let loaded = try JSONDecoder().decode([Reel].self, from: data)
             self.cachedReels = loaded
+            self.cachedReelsModDate = diskModDate
             return loaded
         } catch {
             return []
@@ -93,6 +101,7 @@ public actor LocalVaultService {
         do {
             let data = try JSONEncoder().encode(reels)
             try data.write(to: reelsFileURL, options: .atomic)
+            self.cachedReelsModDate = fileModificationDate(for: reelsFileURL)
         } catch {
             print("Error saving local reels: \(error)")
         }
@@ -163,11 +172,12 @@ public actor LocalVaultService {
     // MARK: - Folders Operations
 
     public func loadFolders() -> [Folder] {
-        if let cached = cachedFolders {
+        Self.createStorageIfNeeded()
+        let diskModDate = fileModificationDate(for: foldersFileURL)
+        if let cached = cachedFolders, let diskModDate, diskModDate == cachedFoldersModDate {
             return cached
         }
 
-        Self.createStorageIfNeeded()
         guard fileManager.fileExists(atPath: foldersFileURL.path) else {
             let samples = SampleData.initialFolders
             saveFolders(samples)
@@ -178,6 +188,7 @@ public actor LocalVaultService {
             let data = try Data(contentsOf: foldersFileURL)
             let loaded = try JSONDecoder().decode([Folder].self, from: data)
             self.cachedFolders = loaded
+            self.cachedFoldersModDate = diskModDate
             return loaded
         } catch {
             return []
@@ -190,6 +201,7 @@ public actor LocalVaultService {
         do {
             let data = try JSONEncoder().encode(folders)
             try data.write(to: foldersFileURL, options: .atomic)
+            self.cachedFoldersModDate = fileModificationDate(for: foldersFileURL)
         } catch {
             print("Error saving local folders: \(error)")
         }

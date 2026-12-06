@@ -69,3 +69,17 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.reelmind.app.tests
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGNING_ALLOWED: NO
+
+schemes:
+  ReelMind:
+    build:
+      targets:
+        ReelMind: all
+        ReelMindShare: all
+        ReelMindTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - ReelMindTests

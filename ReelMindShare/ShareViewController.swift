@@ -87,10 +87,11 @@ final class ShareViewController: UIViewController {
     }
 
     private func saveSharedContent(url: String) async -> Result<String, Error> {
-        let useServer = UserDefaults.standard.bool(forKey: "reelmind_use_server_mode")
+        let defaults = UserDefaults.appGroup
+        let useServer = defaults.bool(forKey: "reelmind_use_server_mode")
 
         if useServer {
-            let baseURL = UserDefaults.standard.string(forKey: "reelmind_server_url") ?? ""
+            let baseURL = defaults.string(forKey: "reelmind_server_url") ?? ""
             guard !baseURL.isEmpty, let endpoint = URL(string: "\(baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/")))/api/reels/analyze") else {
                 return .failure(NSError(domain: "ReelMind", code: 400, userInfo: [NSLocalizedDescriptionKey: "Please configure server URL in Settings"]))
             }

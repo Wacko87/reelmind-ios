@@ -61,9 +61,7 @@ public struct SettingsView: View {
                         SecureField("AIzaSy...", text: $viewModel.geminiApiKey)
                             .autocorrectionDisabled()
                             .textInputAutocapitalization(.never)
-                            .onChange(of: viewModel.geminiApiKey) { _, _ in
-                                viewModel.saveSettings()
-                            }
+                            .onSubmit { viewModel.saveSettings() }
                     }
 
                     if let url = URL(string: "https://aistudio.google.com/app/apikey") {
@@ -135,9 +133,7 @@ public struct SettingsView: View {
                                 .keyboardType(.URL)
                                 .autocorrectionDisabled()
                                 .textInputAutocapitalization(.never)
-                                .onChange(of: viewModel.serverURL) { _, _ in
-                                    viewModel.saveSettings()
-                                }
+                                .onSubmit { viewModel.saveSettings() }
                         }
 
                         Picker("Acceso al Servidor", selection: $viewModel.authMode) {
@@ -153,9 +149,7 @@ public struct SettingsView: View {
                                     .font(.caption.bold())
                                     .foregroundStyle(.secondary)
                                 SecureField("PIN personal", text: $viewModel.apiToken)
-                                    .onChange(of: viewModel.apiToken) { _, _ in
-                                        viewModel.saveSettings()
-                                    }
+                                    .onSubmit { viewModel.saveSettings() }
                             }
 
                             Button {
@@ -288,10 +282,15 @@ public struct SettingsView: View {
                             .foregroundStyle(.secondary)
                     }
 
-                    Link(destination: URL(string: "https://github.com/Wacko87/reelmind-ios/blob/main/PrivacyPolicy.md")!) {
-                        Label("Privacy Policy", systemImage: "hand.raised.fill")
+                    if let privacyURL = URL(string: "https://github.com/Wacko87/reelmind-ios/blob/main/PrivacyPolicy.md") {
+                        Link(destination: privacyURL) {
+                            Label("Privacy Policy", systemImage: "hand.raised.fill")
+                        }
                     }
                 }
+            }
+            .onDisappear {
+                viewModel.saveSettings()
             }
             .navigationTitle("Settings")
             .sheet(isPresented: $viewModel.showExportSheet) {

@@ -6,7 +6,8 @@ public final class VaultRepository: Sendable {
     private init() {}
 
     public var isServerModeEnabled: Bool {
-        UserDefaults.standard.bool(forKey: "reelmind_use_server_mode")
+        UserDefaults.migrateSharedKeysIfNeeded()
+        return UserDefaults.appGroup.bool(forKey: "reelmind_use_server_mode")
     }
 
     public func fetchReels(folderId: String? = nil, orgId: String? = nil) async throws -> [Reel] {

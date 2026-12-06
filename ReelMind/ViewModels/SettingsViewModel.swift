@@ -37,25 +37,27 @@ public final class SettingsViewModel {
     }
 
     public func loadSettings() {
+        UserDefaults.migrateSharedKeysIfNeeded()
         KeychainService.shared.migrateFromUserDefaultsIfNeeded(key: "gemini_api_key")
         KeychainService.shared.migrateFromUserDefaultsIfNeeded(key: "reelmind_api_token")
 
+        let defaults = UserDefaults.appGroup
         self.geminiApiKey = KeychainService.shared.get(key: "gemini_api_key") ?? ""
-        var savedModel = UserDefaults.standard.string(forKey: "gemini_model") ?? "gemini-3.5-flash-lite"
+        var savedModel = defaults.string(forKey: "gemini_model") ?? "gemini-3.5-flash-lite"
         if savedModel.contains("2.5") {
             savedModel = "gemini-3.5-flash-lite"
-            UserDefaults.standard.set(savedModel, forKey: "gemini_model")
+            defaults.set(savedModel, forKey: "gemini_model")
         }
         self.geminiModel = savedModel
 
-        if UserDefaults.standard.object(forKey: "reelmind_use_server_mode") != nil {
-            self.useServerMode = UserDefaults.standard.bool(forKey: "reelmind_use_server_mode")
+        if defaults.object(forKey: "reelmind_use_server_mode") != nil {
+            self.useServerMode = defaults.bool(forKey: "reelmind_use_server_mode")
         } else {
             self.useServerMode = false
-            UserDefaults.standard.set(false, forKey: "reelmind_use_server_mode")
+            defaults.set(false, forKey: "reelmind_use_server_mode")
         }
 
-        let savedURL = UserDefaults.standard.string(forKey: "reelmind_server_url") ?? ""
+        let savedURL = defaults.string(forKey: "reelmind_server_url") ?? ""
         self.serverURL = savedURL
 
         let savedToken = KeychainService.shared.get(key: "reelmind_api_token") ?? ""
@@ -63,21 +65,24 @@ public final class SettingsViewModel {
     }
 
     public func saveSettings() {
+        let defaults = UserDefaults.appGroup
         let trimmedKey = geminiApiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         KeychainService.shared.save(key: "gemini_api_key", value: trimmedKey)
         UserDefaults.standard.removeObject(forKey: "gemini_api_key")
+        defaults.removeObject(forKey: "gemini_api_key")
 
-        UserDefaults.standard.set(geminiModel, forKey: "gemini_model")
-        UserDefaults.standard.set(useServerMode, forKey: "reelmind_use_server_mode")
+        defaults.set(geminiModel, forKey: "gemini_model")
+        defaults.set(useServerMode, forKey: "reelmind_use_server_mode")
 
         let trimmedURL = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedToken = apiToken.trimmingCharacters(in: .whitespacesAndNewlines)
-        UserDefaults.standard.set(trimmedURL, forKey: "reelmind_server_url")
+        defaults.set(trimmedURL, forKey: "reelmind_server_url")
         // Do not store a raw short PIN in the Bearer token Keychain slot; only persist full tokens or explicit clear.
         if trimmedToken.isEmpty || trimmedToken.count >= 20 || trimmedToken.contains(".") {
             KeychainService.shared.save(key: "reelmind_api_token", value: trimmedToken)
         }
         UserDefaults.standard.removeObject(forKey: "reelmind_api_token")
+        defaults.removeObject(forKey: "reelmind_api_token")
 
         statusMessage = "Settings saved securely."
     }

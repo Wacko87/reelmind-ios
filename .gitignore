@@ -1,5 +1,6 @@
 # Xcode
 build/
+build_local/
 DerivedData/
 *.xcuserstate
 *.xcuserdata/
