@@ -1,11 +1,32 @@
 import SwiftUI
+import UIKit
 
-/// Modern Neo-Brutalist design system for ReelMind (Option 3: off-white canvas, 2px black borders, hard offset shadows, lime & yellow accents).
+/// Modern Neo-Brutalist design system for ReelMind with adaptive Light/Dark support.
 public enum NeoBrutalTheme {
-    public static let canvas = Color(red: 247 / 255, green: 246 / 255, blue: 240 / 255)   // #F7F6F0
-    public static let card = Color.white                                                   // #FFFFFF
-    public static let ink = Color(red: 10 / 255, green: 10 / 255, blue: 10 / 255)         // #0A0A0A
-    public static let muted = Color(red: 82 / 255, green: 82 / 255, blue: 91 / 255)       // #52525B
+    private static func adaptive(light: UIColor, dark: UIColor) -> Color {
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
+
+    public static let canvas = adaptive(
+        light: UIColor(red: 247 / 255, green: 246 / 255, blue: 240 / 255, alpha: 1),
+        dark: UIColor(red: 17 / 255, green: 17 / 255, blue: 19 / 255, alpha: 1)
+    )
+    public static let card = adaptive(
+        light: .white,
+        dark: UIColor(red: 28 / 255, green: 28 / 255, blue: 31 / 255, alpha: 1)
+    )
+    public static let ink = adaptive(
+        light: UIColor(red: 10 / 255, green: 10 / 255, blue: 10 / 255, alpha: 1),
+        dark: UIColor(red: 244 / 255, green: 244 / 255, blue: 245 / 255, alpha: 1)
+    )
+    public static let muted = adaptive(
+        light: UIColor(red: 82 / 255, green: 82 / 255, blue: 91 / 255, alpha: 1),
+        dark: UIColor(red: 161 / 255, green: 161 / 255, blue: 170 / 255, alpha: 1)
+    )
+    public static let shadow = adaptive(
+        light: UIColor(red: 10 / 255, green: 10 / 255, blue: 10 / 255, alpha: 1),
+        dark: UIColor(red: 63 / 255, green: 63 / 255, blue: 70 / 255, alpha: 1)
+    )
     public static let lime = Color(red: 132 / 255, green: 204 / 255, blue: 22 / 255)      // #84CC16
     public static let yellow = Color(red: 250 / 255, green: 204 / 255, blue: 21 / 255)    // #FACC15
 }

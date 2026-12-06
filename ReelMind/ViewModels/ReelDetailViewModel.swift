@@ -19,18 +19,22 @@ public final class ReelDetailViewModel {
         self.repository = repository
     }
 
-    public func saveNotes() async {
-        guard userNotes != reel.userNotes else { return }
+    @discardableResult
+    public func saveNotes() async -> Bool {
+        guard userNotes != reel.userNotes else { return true }
         isSaving = true
         errorMessage = nil
         let update = ReelUpdateRequest(userNotes: userNotes)
+        var didSave = false
         do {
             let updated = try await repository.updateReel(id: reel.id, update: update)
             self.reel = updated
+            didSave = true
         } catch {
             self.errorMessage = "Could not save notes: \(error.localizedDescription)"
         }
         isSaving = false
+        return didSave
     }
 
     public func updateStatus(to newStatus: String) async {

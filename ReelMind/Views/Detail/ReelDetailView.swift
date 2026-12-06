@@ -1,6 +1,7 @@
 import SwiftUI
 
 public struct ReelDetailView: View {
+    @Environment(\.dismiss) private var dismiss
     @State public var viewModel: ReelDetailViewModel
 
     public init(reel: Reel) {
@@ -134,7 +135,9 @@ public struct ReelDetailView: View {
 
                     Button {
                         Task {
-                            await viewModel.saveNotes()
+                            if await viewModel.saveNotes() {
+                                dismiss()
+                            }
                         }
                     } label: {
                         if viewModel.isSaving {
@@ -147,6 +150,7 @@ public struct ReelDetailView: View {
                         }
                     }
                     .buttonStyle(.borderedProminent)
+                    .disabled(viewModel.isSaving)
                     .padding(.top, 4)
                 }
                 .padding(16)

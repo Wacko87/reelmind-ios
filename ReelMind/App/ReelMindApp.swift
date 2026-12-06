@@ -23,7 +23,6 @@ struct ReelMindApp: App {
                         .transition(.opacity)
                 }
             }
-            .preferredColorScheme(.light)
             .animation(.easeInOut(duration: 0.25), value: lockService.isLocked)
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .background {
