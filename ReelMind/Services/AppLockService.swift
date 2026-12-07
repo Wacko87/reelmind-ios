@@ -11,6 +11,7 @@ public final class AppLockService {
     public var isLocked: Bool = false
     public var authenticationError: String? = nil
     public var isPermissionDenied: Bool = false
+    private var isAuthenticating: Bool = false
 
     public var isBiometricEnabled: Bool {
         get {
@@ -33,7 +34,7 @@ public final class AppLockService {
     }
 
     public func lock() {
-        if isBiometricEnabled {
+        if isBiometricEnabled && !isAuthenticating {
             isLocked = true
         }
     }
@@ -45,12 +46,30 @@ public final class AppLockService {
         }
     }
 
-    public func emergencyUnlock() {
+    public func emergencyUnlock() async {
+        let context = LAContext()
+        var error: NSError?
+        if context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) {
+            isAuthenticating = true
+            defer { isAuthenticating = false }
+            let reason = Locale.current.language.languageCode?.identifier == "es"
+                ? "Introduce el código del dispositivo para desactivar el bloqueo de ReelMind"
+                : "Enter device passcode to disable ReelMind app lock"
+            do {
+                let success = try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+                guard success else { return }
+            } catch {
+                self.authenticationError = error.localizedDescription
+                self.isLocked = true
+                SecurityAuditLogger.shared.log(event: "Emergency unlock denied: device passcode failed.", severity: .critical)
+                return
+            }
+        }
         self.isBiometricEnabled = false
         self.isLocked = false
         self.authenticationError = nil
         self.isPermissionDenied = false
-        SecurityAuditLogger.shared.log(event: "App Lock emergency unlocked due to permission lockout.", severity: .warning)
+        SecurityAuditLogger.shared.log(event: "App Lock emergency unlocked after device owner verification.", severity: .warning)
     }
 
     public func authenticate() async {
@@ -64,6 +83,8 @@ public final class AppLockService {
         var error: NSError?
 
         if context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) {
+            isAuthenticating = true
+            defer { isAuthenticating = false }
             let reason = Locale.current.language.languageCode?.identifier == "es"
                 ? "Desbloquea tu bóveda personal de ReelMind"
                 : "Unlock your private ReelMind vault"

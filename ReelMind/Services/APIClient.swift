@@ -27,7 +27,15 @@ public final class APIClient: Sendable {
         guard !trimmedBase.isEmpty else {
             throw ReelMindError.serverNotConfigured
         }
-        guard var components = URLComponents(string: "\(trimmedBase)\(path)") else {
+        guard var components = URLComponents(string: "\(trimmedBase)\(path)"),
+              let scheme = components.scheme?.lowercased(),
+              let host = components.host?.lowercased(),
+              !host.isEmpty else {
+            throw ReelMindError.invalidURL
+        }
+        // Require HTTPS for remote servers; allow plain HTTP only for local/LAN hosts
+        guard scheme == "https" || (scheme == "http" && URLValidator.isPrivateOrLoopbackHost(host)) else {
+            SecurityAuditLogger.shared.log(event: "Blocked insecure non-HTTPS remote server URL.", severity: .critical)
             throw ReelMindError.invalidURL
         }
         if !queryItems.isEmpty {
@@ -37,6 +45,21 @@ public final class APIClient: Sendable {
             throw ReelMindError.invalidURL
         }
         return url
+    }
+
+    private func encodedPathSegment(_ raw: String) throws -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              trimmed != ".",
+              trimmed != "..",
+              !trimmed.contains("/"),
+              !trimmed.contains("\\"),
+              !trimmed.contains("?"),
+              !trimmed.contains("#"),
+              let encoded = trimmed.addingPercentEncoding(withAllowedCharacters: CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) else {
+            throw ReelMindError.invalidURL
+        }
+        return encoded
     }
 
     private func applyHeaders(to request: inout URLRequest) {
@@ -154,7 +177,8 @@ public final class APIClient: Sendable {
     }
 
     public func updateReel(id: String, update: ReelUpdateRequest) async throws -> Reel {
-        let endpoint = try makeURL(path: "/api/reels/\(id)")
+        let safeId = try encodedPathSegment(id)
+        let endpoint = try makeURL(path: "/api/reels/\(safeId)")
         var request = URLRequest(url: endpoint)
         request.httpMethod = "PATCH"
         applyHeaders(to: &request)
@@ -167,7 +191,8 @@ public final class APIClient: Sendable {
     }
 
     public func deleteReel(id: String) async throws {
-        let endpoint = try makeURL(path: "/api/reels/\(id)")
+        let safeId = try encodedPathSegment(id)
+        let endpoint = try makeURL(path: "/api/reels/\(safeId)")
         var request = URLRequest(url: endpoint)
         request.httpMethod = "DELETE"
         applyHeaders(to: &request)
@@ -244,7 +269,8 @@ public final class APIClient: Sendable {
     }
 
     public func fetchOrganizationDetail(orgId: String) async throws -> OrganizationDetail {
-        let url = try makeURL(path: "/api/orgs/\(orgId)")
+        let safeOrgId = try encodedPathSegment(orgId)
+        let url = try makeURL(path: "/api/orgs/\(safeOrgId)")
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         applyHeaders(to: &request)
@@ -256,7 +282,8 @@ public final class APIClient: Sendable {
     }
 
     public func addOrganizationMember(orgId: String, username: String, role: String = "member") async throws -> OrganizationMember {
-        let url = try makeURL(path: "/api/orgs/\(orgId)/members")
+        let safeOrgId = try encodedPathSegment(orgId)
+        let url = try makeURL(path: "/api/orgs/\(safeOrgId)/members")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         applyHeaders(to: &request)
@@ -271,7 +298,9 @@ public final class APIClient: Sendable {
     }
 
     public func removeOrganizationMember(orgId: String, userId: String) async throws -> Bool {
-        let url = try makeURL(path: "/api/orgs/\(orgId)/members/\(userId)")
+        let safeOrgId = try encodedPathSegment(orgId)
+        let safeUserId = try encodedPathSegment(userId)
+        let url = try makeURL(path: "/api/orgs/\(safeOrgId)/members/\(safeUserId)")
         var request = URLRequest(url: url)
         request.httpMethod = "DELETE"
         applyHeaders(to: &request)

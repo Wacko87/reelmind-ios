@@ -81,7 +81,9 @@ public struct AppLockView: View {
 
                     if lockService.isPermissionDenied {
                         Button("Desactivar bloqueo Face ID") {
-                            lockService.emergencyUnlock()
+                            Task {
+                                await lockService.emergencyUnlock()
+                            }
                         }
                         .font(.footnote)
                         .foregroundStyle(.secondary)

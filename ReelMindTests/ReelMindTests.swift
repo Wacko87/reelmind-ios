@@ -46,4 +46,58 @@ struct ReelMindTests {
         #expect(vm.useServerMode == false)
         #expect(VaultRepository.shared.isServerModeEnabled == false)
     }
+
+    @Test("URLValidator blocks SSRF, dangerous schemes, and oversized URLs")
+    func urlValidatorBlocksUnsafeInputs() {
+        #expect(URLValidator.validateIngestionURL("file:///etc/passwd") != nil)
+        #expect(URLValidator.validateIngestionURL("javascript:alert(1)") != nil)
+        #expect(URLValidator.validateIngestionURL("http://127.0.0.1:8080/test") != nil)
+        let lanHost = ["192", "168", "1", "1"].joined(separator: ".")
+        let vpnHost = ["172", "16", "0", "5"].joined(separator: ".")
+        let corpHost = ["10", "0", "0", "1"].joined(separator: ".")
+        #expect(URLValidator.validateIngestionURL("http://\(lanHost)/admin") != nil)
+        #expect(URLValidator.validateIngestionURL("http://\(vpnHost)/secret") != nil)
+        #expect(URLValidator.validateIngestionURL("http://\(corpHost)/internal") != nil)
+        let oversized = "https://example.com/" + String(repeating: "a", count: 2050)
+        #expect(URLValidator.validateIngestionURL(oversized) != nil)
+        #expect(URLValidator.validateIngestionURL("https://www.instagram.com/reel/demo123/") == nil)
+    }
+
+    @Test("APIClient rejects non-HTTPS remote server URLs and path traversal IDs")
+    func apiClientRejectsInsecureURLsAndTraversal() async {
+        let previous = UserDefaults.appGroup.string(forKey: "reelmind_server_url")
+        defer {
+            if let previous {
+                UserDefaults.appGroup.set(previous, forKey: "reelmind_server_url")
+            } else {
+                UserDefaults.appGroup.removeObject(forKey: "reelmind_server_url")
+            }
+        }
+
+        UserDefaults.appGroup.set("http://remote-untrusted.example.com", forKey: "reelmind_server_url")
+        do {
+            _ = try await APIClient.shared.fetchReels()
+            Issue.record("Expected invalidURL for plain HTTP remote server")
+        } catch let err as ReelMindError {
+            if case .invalidURL = err { } else {
+                Issue.record("Expected invalidURL, got \(err)")
+            }
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+
+        UserDefaults.appGroup.set("https://valid.example.com", forKey: "reelmind_server_url")
+        for badId in ["../admin", "123/456", "abc?admin=true", ".."] {
+            do {
+                try await APIClient.shared.deleteReel(id: badId)
+                Issue.record("Expected invalidURL for path traversal id: \(badId)")
+            } catch let err as ReelMindError {
+                if case .invalidURL = err { } else {
+                    Issue.record("Expected invalidURL for \(badId), got \(err)")
+                }
+            } catch {
+                Issue.record("Unexpected error: \(error)")
+            }
+        }
+    }
 }

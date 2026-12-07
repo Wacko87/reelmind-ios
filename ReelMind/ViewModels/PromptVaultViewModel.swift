@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import UIKit
+import UniformTypeIdentifiers
 
 @Observable
 @MainActor
@@ -85,7 +86,13 @@ public final class PromptVaultViewModel {
     }
 
     public func copyPrompt(_ text: String) {
-        UIPasteboard.general.string = text
+        UIPasteboard.general.setItems(
+            [[UTType.plainText.identifier: text]],
+            options: [
+                .localOnly: true,
+                .expirationDate: Date().addingTimeInterval(120)
+            ]
+        )
         copyAlert = true
     }
 }

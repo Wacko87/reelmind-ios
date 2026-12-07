@@ -100,10 +100,10 @@ public actor LocalVaultService {
         Self.createStorageIfNeeded()
         do {
             let data = try JSONEncoder().encode(reels)
-            try data.write(to: reelsFileURL, options: .atomic)
+            try data.write(to: reelsFileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
             self.cachedReelsModDate = fileModificationDate(for: reelsFileURL)
         } catch {
-            print("Error saving local reels: \(error)")
+            SecurityAuditLogger.shared.log(event: "Failed to persist local reels vault.", severity: .warning)
         }
     }
 
@@ -200,10 +200,10 @@ public actor LocalVaultService {
         Self.createStorageIfNeeded()
         do {
             let data = try JSONEncoder().encode(folders)
-            try data.write(to: foldersFileURL, options: .atomic)
+            try data.write(to: foldersFileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
             self.cachedFoldersModDate = fileModificationDate(for: foldersFileURL)
         } catch {
-            print("Error saving local folders: \(error)")
+            SecurityAuditLogger.shared.log(event: "Failed to persist local folders vault.", severity: .warning)
         }
     }
 }

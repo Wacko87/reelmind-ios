@@ -87,52 +87,23 @@ final class ShareViewController: UIViewController {
     }
 
     private func saveSharedContent(url: String) async -> Result<String, Error> {
-        let defaults = UserDefaults.appGroup
-        let useServer = defaults.bool(forKey: "reelmind_use_server_mode")
+        let trimmedURL = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let validationError = URLValidator.validateIngestionURL(trimmedURL) {
+            return .failure(NSError(domain: "ReelMind", code: 400, userInfo: [NSLocalizedDescriptionKey: validationError]))
+        }
 
-        if useServer {
-            let baseURL = defaults.string(forKey: "reelmind_server_url") ?? ""
-            guard !baseURL.isEmpty, let endpoint = URL(string: "\(baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/")))/api/reels/analyze") else {
-                return .failure(NSError(domain: "ReelMind", code: 400, userInfo: [NSLocalizedDescriptionKey: "Please configure server URL in Settings"]))
-            }
-
-            var request = URLRequest(url: endpoint)
-            request.httpMethod = "POST"
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-
-            let token = KeychainService.shared.get(key: "reelmind_api_token") ?? ""
-            if !token.isEmpty {
-                request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-            }
-
-            let body: [String: Any] = ["url": url, "media_type": "auto"]
-            guard let jsonData = try? JSONSerialization.data(withJSONObject: body) else {
-                return .failure(NSError(domain: "ReelMind", code: 400, userInfo: [NSLocalizedDescriptionKey: "Invalid request payload"]))
-            }
-            request.httpBody = jsonData
-
-            do {
-                let (data, response) = try await URLSession.shared.data(for: request)
-                guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-                    return .failure(NSError(domain: "ReelMind", code: 500, userInfo: [NSLocalizedDescriptionKey: "Server error occurred"]))
-                }
-                if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                   let title = json["title"] as? String {
-                    return .success(title)
-                }
-                return .success("Analyzed successfully")
-            } catch {
-                return .failure(error)
-            }
-        } else {
-            // Local-First mode: calls Gemini directly and saves to actor
-            do {
-                let reel = try await GeminiService.shared.analyzeContent(urlOrText: url)
+        let useServer = UserDefaults.appGroup.bool(forKey: "reelmind_use_server_mode")
+        do {
+            if useServer {
+                let reel = try await APIClient.shared.analyzeReel(url: trimmedURL)
+                return .success(reel.title)
+            } else {
+                let reel = try await GeminiService.shared.analyzeContent(urlOrText: trimmedURL)
                 await LocalVaultService.shared.addOrUpdateReel(reel)
                 return .success(reel.title)
-            } catch {
-                return .failure(error)
             }
+        } catch {
+            return .failure(error)
         }
     }
 

@@ -62,3 +62,52 @@ public enum ReelMindError: LocalizedError, Sendable {
         }
     }
 }
+
+public enum URLValidator {
+    public static let maxURLLength: Int = 2048
+
+    /// Validates external URLs for ingestion, blocking non-HTTP(S) schemes and private/loopback SSRF targets.
+    public static func validateIngestionURL(_ string: String) -> String? {
+        let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return "Please enter or paste a valid link from Instagram, TikTok, YouTube or X."
+        }
+        guard trimmed.count <= maxURLLength else {
+            SecurityAuditLogger.shared.log(event: "Blocked oversized ingestion input: \(trimmed.count) characters.", severity: .warning)
+            return "URL exceeds maximum allowed length (2048 characters)."
+        }
+        guard let url = URL(string: trimmed),
+              let scheme = url.scheme?.lowercased(),
+              let host = url.host?.lowercased(),
+              !host.isEmpty else {
+            SecurityAuditLogger.shared.log(event: "Malformed URL rejected.", severity: .info)
+            return "Please enter a valid web URL."
+        }
+        guard scheme == "https" || scheme == "http" else {
+            SecurityAuditLogger.shared.log(event: "Dangerous URL scheme blocked: \(scheme)", severity: .critical)
+            return "Only HTTP/HTTPS links are supported."
+        }
+        if isPrivateOrLoopbackHost(host) {
+            SecurityAuditLogger.shared.log(event: "Blocked internal network SSRF attempt.", severity: .critical)
+            return "Local and internal network addresses are not allowed."
+        }
+        return nil
+    }
+
+    public static func isPrivateOrLoopbackHost(_ host: String) -> Bool {
+        let lower = host.lowercased()
+        if lower == "localhost" || lower == "127.0.0.1" || lower == "::1" || lower.hasSuffix(".local") {
+            return true
+        }
+        if lower.starts(with: "192.168.") || lower.starts(with: "10.") || lower.starts(with: "169.254.") {
+            return true
+        }
+        if lower.starts(with: "172.") {
+            let parts = lower.split(separator: ".")
+            if parts.count >= 2, let second = Int(parts[1]), (16...31).contains(second) {
+                return true
+            }
+        }
+        return false
+    }
+}
