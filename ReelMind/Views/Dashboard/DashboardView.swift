@@ -95,6 +95,29 @@ public struct DashboardView: View {
                 }
 
                 // Main Content List
+                if let errorMessage = viewModel.errorMessage, !viewModel.isLoading {
+                    HStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red)
+                        Text(errorMessage)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(NeoBrutalTheme.ink)
+                            .lineLimit(3)
+                        Spacer()
+                        Button("Reintentar") {
+                            Task {
+                                await viewModel.loadData()
+                            }
+                        }
+                        .font(.caption.bold())
+                        .buttonStyle(.borderedProminent)
+                    }
+                    .padding(12)
+                    .neoBrutalCard(background: NeoBrutalTheme.card, cornerRadius: 12, shadowOffset: 3)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+                }
+
                 if viewModel.isLoading && viewModel.reels.isEmpty {
                     Spacer()
                     ProgressView("Loading ReelMind Vault...")

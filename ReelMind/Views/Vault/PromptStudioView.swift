@@ -85,6 +85,28 @@ public struct PromptStudioView: View {
                     .neoBrutalCard(background: NeoBrutalTheme.card, cornerRadius: 16, shadowOffset: 4)
                     .padding(.horizontal, 16)
 
+                    // Error Banner
+                    if let error = viewModel.errorMessage {
+                        HStack(spacing: 10) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.red)
+                            Text(error)
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(NeoBrutalTheme.ink)
+                            Spacer()
+                            Button {
+                                viewModel.errorMessage = nil
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(NeoBrutalTheme.muted)
+                            }
+                            .accessibilityLabel("Dismiss error")
+                        }
+                        .padding(12)
+                        .neoBrutalCard(background: NeoBrutalTheme.card, cornerRadius: 12, shadowOffset: 3)
+                        .padding(.horizontal, 16)
+                    }
+
                     // Results
                     if !viewModel.variations.isEmpty {
                         VStack(alignment: .leading, spacing: 16) {
