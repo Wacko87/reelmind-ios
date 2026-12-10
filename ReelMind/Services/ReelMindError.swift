@@ -95,18 +95,28 @@ public enum URLValidator {
     }
 
     public static func isPrivateOrLoopbackHost(_ host: String) -> Bool {
-        let lower = host.lowercased()
-        if lower == "localhost" || lower == "127.0.0.1" || lower == "::1" || lower.hasSuffix(".local") {
+        let cleaned = host.lowercased()
+            .trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        if cleaned == "localhost" || cleaned == "0.0.0.0" || cleaned == "::1" || cleaned.hasSuffix(".local") {
             return true
         }
-        if lower.starts(with: "192.168.") || lower.starts(with: "10.") || lower.starts(with: "169.254.") {
+        if cleaned.starts(with: "127.") || cleaned.starts(with: "192.168.") || cleaned.starts(with: "10.") || cleaned.starts(with: "169.254.") {
             return true
         }
-        if lower.starts(with: "172.") {
-            let parts = lower.split(separator: ".")
+        if cleaned.starts(with: "172.") {
+            let parts = cleaned.split(separator: ".")
             if parts.count >= 2, let second = Int(parts[1]), (16...31).contains(second) {
                 return true
             }
+        }
+        if cleaned.starts(with: "100.") {
+            let parts = cleaned.split(separator: ".")
+            if parts.count >= 2, let second = Int(parts[1]), (64...127).contains(second) {
+                return true
+            }
+        }
+        if cleaned.starts(with: "::ffff:") || cleaned.starts(with: "fe80:") || cleaned.starts(with: "fc") || cleaned.starts(with: "fd") {
+            return true
         }
         return false
     }

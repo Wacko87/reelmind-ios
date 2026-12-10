@@ -6,9 +6,12 @@ public final class APIClient: Sendable {
     private let session: URLSession
 
     private init() {
-        let configuration = URLSessionConfiguration.default
+        let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 60
         configuration.timeoutIntervalForResource = 300
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.httpShouldSetCookies = false
         self.session = URLSession(configuration: configuration)
     }
 

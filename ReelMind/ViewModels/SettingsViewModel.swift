@@ -239,8 +239,20 @@ public final class SettingsViewModel {
         await LocalVaultService.shared.saveReels([])
         await LocalVaultService.shared.savePrompts([])
         await LocalVaultService.shared.saveFolders([])
+        let appGroupDefaults = UserDefaults.appGroup
+        for key in ["reelmind_server_url", "reelmind_use_server_mode", "gemini_model", "reelmind_custom_tools", "saved_prompt_categories_personal"] {
+            appGroupDefaults.removeObject(forKey: key)
+        }
+        for key in appGroupDefaults.dictionaryRepresentation().keys where key.hasPrefix("saved_prompt_categories_") {
+            appGroupDefaults.removeObject(forKey: key)
+        }
+        AppLockService.shared.isBiometricEnabled = false
+        AppLockService.shared.isLocked = false
+        URLCache.shared.removeAllCachedResponses()
         apiToken = ""
         geminiApiKey = ""
+        serverURL = ""
+        useServerMode = false
         acceptedTerms = false
         statusMessage = "Cuenta y datos locales eliminados permanentemente."
     }

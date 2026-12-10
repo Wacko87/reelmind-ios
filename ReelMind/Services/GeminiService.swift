@@ -7,8 +7,11 @@ public final class GeminiService: Sendable {
     private let rateLimiter = RateLimiter(minIntervalSeconds: 2.0)
 
     private init() {
-        let config = URLSessionConfiguration.default
+        let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 45
+        config.urlCache = nil
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.httpShouldSetCookies = false
         self.session = URLSession(configuration: config)
     }
 

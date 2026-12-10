@@ -49,21 +49,28 @@ public final class AppLockService {
     public func emergencyUnlock() async {
         let context = LAContext()
         var error: NSError?
-        if context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) {
-            isAuthenticating = true
-            defer { isAuthenticating = false }
-            let reason = Locale.current.language.languageCode?.identifier == "es"
-                ? "Introduce el código del dispositivo para desactivar el bloqueo de ReelMind"
-                : "Enter device passcode to disable ReelMind app lock"
-            do {
-                let success = try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
-                guard success else { return }
-            } catch {
-                self.authenticationError = error.localizedDescription
-                self.isLocked = true
-                SecurityAuditLogger.shared.log(event: "Emergency unlock denied: device passcode failed.", severity: .critical)
-                return
-            }
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
+            let fallbackMsg = Locale.current.language.languageCode?.identifier == "es"
+                ? "No se pudo verificar el código del dispositivo."
+                : "Could not verify device passcode."
+            self.authenticationError = error?.localizedDescription ?? fallbackMsg
+            self.isLocked = true
+            SecurityAuditLogger.shared.log(event: "Emergency unlock blocked: device owner authentication unavailable.", severity: .critical)
+            return
+        }
+        isAuthenticating = true
+        defer { isAuthenticating = false }
+        let reason = Locale.current.language.languageCode?.identifier == "es"
+            ? "Introduce el código del dispositivo para desactivar el bloqueo de ReelMind"
+            : "Enter device passcode to disable ReelMind app lock"
+        do {
+            let success = try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+            guard success else { return }
+        } catch {
+            self.authenticationError = error.localizedDescription
+            self.isLocked = true
+            SecurityAuditLogger.shared.log(event: "Emergency unlock denied: device passcode failed.", severity: .critical)
+            return
         }
         self.isBiometricEnabled = false
         self.isLocked = false
