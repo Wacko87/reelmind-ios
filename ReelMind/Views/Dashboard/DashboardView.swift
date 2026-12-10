@@ -146,7 +146,8 @@ public struct DashboardView: View {
                     List {
                         ForEach(viewModel.filteredReels) { reel in
                             NavigationLink(value: reel) {
-                                ReelCardView(reel: reel) {
+                                let resolvedFolderName = reel.folderName ?? viewModel.folders.first(where: { $0.id == reel.folderId })?.name
+                                ReelCardView(reel: reel, folderName: resolvedFolderName) {
                                     Task {
                                         await viewModel.toggleFavorite(for: reel)
                                     }

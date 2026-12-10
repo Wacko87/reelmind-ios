@@ -2,29 +2,41 @@ import SwiftUI
 
 public struct ReelCardView: View {
     public let reel: Reel
+    public let folderName: String?
     public let onToggleFavorite: () -> Void
 
-    public init(reel: Reel, onToggleFavorite: @escaping () -> Void) {
+    public init(reel: Reel, folderName: String? = nil, onToggleFavorite: @escaping () -> Void) {
         self.reel = reel
+        self.folderName = folderName
         self.onToggleFavorite = onToggleFavorite
+    }
+
+    private var resolvedCategory: String? {
+        let candidate = (folderName ?? reel.folderName)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let candidate, !candidate.isEmpty else { return nil }
+        return candidate
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Header: Platform Badge & Favorite Toggle
-            HStack {
-                HStack(spacing: 5) {
-                    Circle()
-                        .fill(NeoBrutalTheme.ink)
-                        .frame(width: 7, height: 7)
-                    Text(reel.platform.uppercased())
-                        .font(.caption2.weight(.heavy))
-                        .foregroundStyle(NeoBrutalTheme.ink)
+            // Header: Platform Icon, Category Badge (if assigned) & Favorite Toggle
+            HStack(spacing: 8) {
+                PlatformIconView(platform: reel.platform, size: 15, tint: NeoBrutalTheme.muted)
+
+                if let category = resolvedCategory {
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(NeoBrutalTheme.ink)
+                            .frame(width: 7, height: 7)
+                        Text(category.uppercased())
+                            .font(.caption2.weight(.heavy))
+                            .foregroundStyle(NeoBrutalTheme.ink)
+                    }
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(NeoBrutalTheme.yellow, in: Capsule())
+                    .overlay(Capsule().stroke(NeoBrutalTheme.ink, lineWidth: 1.5))
                 }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 4)
-                .background(NeoBrutalTheme.yellow, in: Capsule())
-                .overlay(Capsule().stroke(NeoBrutalTheme.ink, lineWidth: 1.5))
 
                 Spacer()
 

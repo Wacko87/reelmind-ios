@@ -23,13 +23,7 @@ public struct ReelDetailView: View {
                 // Header: Title, Platform, Duration & Difficulty
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text(viewModel.reel.platform.capitalized)
-                            .font(.caption.bold())
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Color.accentColor.opacity(0.12))
-                            .foregroundStyle(Color.accentColor)
-                            .clipShape(Capsule())
+                        PlatformIconView(platform: viewModel.reel.platform, size: 16, tint: .secondary)
 
                         if let author = viewModel.reel.author {
                             Text("@\(author)")

@@ -99,7 +99,16 @@ public final class VaultRepository: Sendable {
             if let notes = update.userNotes { reel.userNotes = notes }
             if let title = update.title { reel.title = title }
             if let tags = update.tags { reel.tags = tags }
-            if let folderId = update.folderId { reel.folderId = folderId }
+            if let folderId = update.folderId {
+                if folderId.isEmpty {
+                    reel.folderId = nil
+                    reel.folderName = nil
+                } else {
+                    reel.folderId = folderId
+                    let folders = await LocalVaultService.shared.loadFolders()
+                    reel.folderName = folders.first(where: { $0.id == folderId })?.name
+                }
+            }
             existing[index] = reel
             await LocalVaultService.shared.saveReels(existing)
             return reel
