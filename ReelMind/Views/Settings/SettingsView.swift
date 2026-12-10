@@ -183,6 +183,9 @@ public struct SettingsView: View {
                                 SecureField("Mínimo 4 caracteres", text: $viewModel.registerPIN)
                             }
 
+                            Toggle("Acepto los Términos de Servicio y la Política de Privacidad", isOn: $viewModel.acceptedTerms)
+                                .font(.caption)
+
                             Button {
                                 Task {
                                     await viewModel.registerAccount()
@@ -196,7 +199,7 @@ public struct SettingsView: View {
                                     Text("Crear Cuenta e Iniciar Sesión")
                                 }
                             }
-                            .disabled(viewModel.isRegistering)
+                            .disabled(viewModel.isRegistering || !viewModel.acceptedTerms)
                         }
 
                         if let msg = viewModel.serverStatusMessage {
@@ -224,7 +227,7 @@ public struct SettingsView: View {
                     HStack {
                         Label("Keychain Protection", systemImage: "lock.shield.fill")
                         Spacer()
-                        Text("Active (Secure Enclave)")
+                        Text("iOS Keychain")
                             .font(.caption)
                             .foregroundStyle(.green)
                     }
@@ -257,6 +260,12 @@ public struct SettingsView: View {
                     } label: {
                         Label("Restore Sample Reels", systemImage: "arrow.counterclockwise")
                     }
+
+                    Button(role: .destructive) {
+                        viewModel.showDeleteAccountConfirmation = true
+                    } label: {
+                        Label("Eliminar cuenta y datos", systemImage: "trash.fill")
+                    }
                 }
 
                 // Section 4: About
@@ -278,13 +287,25 @@ public struct SettingsView: View {
                     HStack {
                         Text("Privacy")
                         Spacer()
-                        Text("Zero Data Collection")
+                        Text("Local-First (On-Device)")
                             .foregroundStyle(.secondary)
                     }
 
                     if let privacyURL = URL(string: "https://github.com/Wacko87/reelmind-ios/blob/main/PrivacyPolicy.md") {
                         Link(destination: privacyURL) {
                             Label("Privacy Policy", systemImage: "hand.raised.fill")
+                        }
+                    }
+
+                    if let termsURL = URL(string: "https://github.com/Wacko87/reelmind-ios/blob/main/TERMS.md") {
+                        Link(destination: termsURL) {
+                            Label("Terms of Service & DMCA", systemImage: "doc.text.fill")
+                        }
+                    }
+
+                    if let supportURL = URL(string: "https://github.com/Wacko87/reelmind-ios/issues") {
+                        Link(destination: supportURL) {
+                            Label("Contact & Support", systemImage: "envelope.fill")
                         }
                     }
                 }
@@ -326,6 +347,16 @@ public struct SettingsView: View {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("This will reload the initial tutorial reels into your local vault.")
+            }
+            .confirmationDialog("¿Eliminar cuenta y datos?", isPresented: $viewModel.showDeleteAccountConfirmation, titleVisibility: .visible) {
+                Button("Eliminar permanentemente", role: .destructive) {
+                    Task {
+                        await viewModel.deleteAccountAndData()
+                    }
+                }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("Se eliminarán permanentemente tus datos locales, credenciales del Keychain y, si estás conectado al servidor, tu cuenta en el servidor.")
             }
         }
     }

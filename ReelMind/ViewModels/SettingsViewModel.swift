@@ -25,12 +25,14 @@ public final class SettingsViewModel {
     public var authMode: Int = 0 // 0 = Iniciar Sesión con PIN, 1 = Crear Cuenta
     public var registerUsername: String = ""
     public var registerPIN: String = ""
+    public var acceptedTerms: Bool = false
     public var isRegistering: Bool = false
 
     // Vault Management
     public var exportedMarkdown: String = ""
     public var showExportSheet: Bool = false
     public var showRestoreConfirmation: Bool = false
+    public var showDeleteAccountConfirmation: Bool = false
 
     public init() {
         loadSettings()
@@ -144,10 +146,18 @@ public final class SettingsViewModel {
             return
         }
 
+        guard acceptedTerms else {
+            serverConnectionSuccess = false
+            serverStatusMessage = Locale.current.language.languageCode?.identifier == "es"
+                ? "Debes aceptar los Términos de Servicio y la Política de Privacidad."
+                : "You must accept the Terms of Service and Privacy Policy."
+            return
+        }
+
         saveSettings()
 
         do {
-            let success = try await APIClient.shared.registerUser(username: cleanUser, pin: cleanPin)
+            let success = try await APIClient.shared.registerUser(username: cleanUser, pin: cleanPin, acceptedTerms: acceptedTerms)
             if success {
                 serverConnectionSuccess = true
                 serverStatusMessage = Locale.current.language.languageCode?.identifier == "es"
@@ -156,6 +166,7 @@ public final class SettingsViewModel {
                 authMode = 0
                 registerUsername = ""
                 registerPIN = ""
+                acceptedTerms = false
             }
         } catch {
             serverConnectionSuccess = false
@@ -211,5 +222,26 @@ public final class SettingsViewModel {
     public func restoreSampleVault() async {
         await LocalVaultService.shared.restoreSampleReels()
         statusMessage = "Sample reels restored to vault."
+    }
+
+    public func deleteAccountAndData() async {
+        if useServerMode && !apiToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            do {
+                try await APIClient.shared.deleteAccount()
+            } catch {
+                serverConnectionSuccess = false
+                serverStatusMessage = "Error eliminando cuenta en servidor: \(error.localizedDescription)"
+                return
+            }
+        }
+        KeychainService.shared.delete(key: "reelmind_api_token")
+        KeychainService.shared.delete(key: "gemini_api_key")
+        await LocalVaultService.shared.saveReels([])
+        await LocalVaultService.shared.savePrompts([])
+        await LocalVaultService.shared.saveFolders([])
+        apiToken = ""
+        geminiApiKey = ""
+        acceptedTerms = false
+        statusMessage = "Cuenta y datos locales eliminados permanentemente."
     }
 }

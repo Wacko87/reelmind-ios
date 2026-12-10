@@ -95,8 +95,17 @@ public struct ReelDetailView: View {
 
                 // Summary
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("Executive Summary", systemImage: "text.alignleft")
-                        .font(.headline)
+                    HStack {
+                        Label("Executive Summary", systemImage: "text.alignleft")
+                            .font(.headline)
+                        Spacer()
+                        Text("Generado con IA")
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(Color.accentColor.opacity(0.12), in: Capsule())
+                            .foregroundStyle(Color.accentColor)
+                    }
                     Text(viewModel.reel.summary)
                         .font(.body)
                         .foregroundStyle(.secondary)

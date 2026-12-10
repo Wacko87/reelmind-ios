@@ -1,21 +1,27 @@
 # Privacy Policy — ReelMind
 
-**Last Updated:** December 2, 2026
+**Last Updated:** December 10, 2026  
+**Data Controller:** `[COMPANY_NAME]`  
+**Privacy Contact:** `[CONTACT_EMAIL]`
 
 ReelMind is built with a privacy-first, local-first architecture.
 
-## 1. Data Storage
-- All saved links, notes, prompts, and vault items are stored locally on your device inside the iOS sandbox and App Group container.
-- Sensitive credentials (such as an optional Google Gemini API key or self-hosted server token) are stored exclusively in the encrypted Apple Keychain.
+## 1. Data Minimization & Storage
+- **What we store locally:** Only the links, titles, notes, folders, and prompts you explicitly save are stored on your device inside the iOS sandbox and App Group container (`completeFileProtectionUnlessOpen`).
+- **Credentials:** Optional Google Gemini API keys or server session tokens are stored exclusively in the encrypted Apple Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
+- **Optional Self-Hosted Account:** If you register on a self-hosted server, only your chosen username, hashed PIN, and explicit Terms acceptance timestamp (`terms_accepted_at`) are stored.
 
-## 2. Optional AI & Self-Hosted Connections
-- **On-Device / Direct Gemini Mode:** When you provide your own Google Gemini API key, requests are sent directly over HTTPS from your device to Google's Gemini API.
-- **Optional Self-Hosted Mode:** Disabled by default. Only enabled if you explicitly configure your own server URL in Settings.
-- ReelMind does not operate any third-party analytics, ad networks, or tracking SDKs.
+## 2. Subprocessors & AI Data Usage
+- **Google Gemini API (Optional):** When you provide your own Gemini API key (or use a self-hosted server configured with Gemini), prompts and URLs you submit are sent over HTTPS to Google LLC for inference. ReelMind never trains AI models on your data.
+- **Self-Hosted Server (Optional):** Disabled by default. Only used when you explicitly configure a server URL in Settings.
+- **Third-Party Analytics / Trackers:** None. ReelMind and its static documentation site load zero third-party analytics, ad networks, or tracking SDKs.
 
-## 3. Biometric Lock
+## 3. Data Retention & User Rights
+- **Retention:** Local data remains on your device until you delete items, clear your vault, or uninstall the app. Self-hosted server data remains until you delete your account.
+- **Export & Deletion:** You can export your entire vault as Markdown or permanently delete your account and associated data directly from **Settings** inside the app, or by contacting **`[CONTACT_EMAIL]`**.
+
+## 4. Biometric Lock
 - Optional Face ID / Touch ID locking uses Apple's `LocalAuthentication` framework. Biometric data never leaves your device's Secure Enclave.
 
-## 4. Contact & Support
-For privacy questions or support, please open an issue at:
-- https://github.com/Wacko87/reelmind-ios/issues
+## 5. Children's Privacy
+- ReelMind is not directed to children under 13 (or the applicable minimum age in `[JURISDICTION]`). We do not knowingly collect personal data from children without verifiable parental consent.

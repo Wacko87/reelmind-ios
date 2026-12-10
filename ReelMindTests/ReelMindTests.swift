@@ -192,6 +192,18 @@ struct ReelMindTests {
         #expect(a == b)
     }
 
+    @Test("SettingsViewModel requires explicit ToS acceptance before registration")
+    @MainActor
+    func settingsRequiresTermsConsent() async {
+        let vm = SettingsViewModel()
+        #expect(vm.acceptedTerms == false)
+        vm.registerUsername = "testuser"
+        vm.registerPIN = "1234"
+        await vm.registerAccount()
+        #expect(vm.serverConnectionSuccess == false)
+        #expect(vm.serverStatusMessage?.contains("Términos") == true || vm.serverStatusMessage?.contains("Terms") == true)
+    }
+
     @Test("ReelListViewModel creates, renames, and deletes reel folders locally")
     @MainActor
     func reelFoldersCRUD() async {

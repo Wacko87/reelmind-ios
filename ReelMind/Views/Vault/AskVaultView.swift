@@ -134,9 +134,18 @@ public struct AskVaultView: View {
                     // Answer
                     if let answer = viewModel.vaultAnswer {
                         VStack(alignment: .leading, spacing: 12) {
-                            Label("Synthesized Answer", systemImage: "lightbulb.fill")
-                                .font(.headline)
-                                .foregroundStyle(.primary)
+                            HStack {
+                                Label("Synthesized Answer", systemImage: "lightbulb.fill")
+                                    .font(.headline)
+                                    .foregroundStyle(.primary)
+                                Spacer()
+                                Text("Generado con IA")
+                                    .font(.caption2.weight(.semibold))
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 3)
+                                    .background(Color.accentColor.opacity(0.12), in: Capsule())
+                                    .foregroundStyle(Color.accentColor)
+                            }
 
                             Text(answer)
                                 .font(.body)

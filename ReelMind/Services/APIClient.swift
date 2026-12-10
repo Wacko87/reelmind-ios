@@ -494,7 +494,7 @@ public final class APIClient: Sendable {
 
     // MARK: - Authentication & Status
 
-    public func registerUser(username: String, pin: String) async throws -> Bool {
+    public func registerUser(username: String, pin: String, acceptedTerms: Bool = false) async throws -> Bool {
         let url = try makeURL(path: "/api/auth/register")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -502,7 +502,8 @@ public final class APIClient: Sendable {
 
         let payload: [String: Any] = [
             "username": username.trimmingCharacters(in: .whitespacesAndNewlines),
-            "pin": pin.trimmingCharacters(in: .whitespacesAndNewlines)
+            "pin": pin.trimmingCharacters(in: .whitespacesAndNewlines),
+            "accepted_terms": acceptedTerms
         ]
         request.httpBody = try JSONSerialization.data(withJSONObject: payload)
 
@@ -582,5 +583,16 @@ public final class APIClient: Sendable {
         try validateResponse(response, data: data)
 
         return try JSONDecoder().decode(AuthStatusResponse.self, from: data)
+    }
+
+    public func deleteAccount() async throws {
+        let url = try makeURL(path: "/api/auth/account")
+        var request = URLRequest(url: url)
+        request.httpMethod = "DELETE"
+        applyHeaders(to: &request)
+
+        let (data, response) = try await executeData(for: request)
+        try validateResponse(response, data: data)
+        KeychainService.shared.delete(key: "reelmind_api_token")
     }
 }

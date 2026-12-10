@@ -110,9 +110,15 @@ public struct PromptStudioView: View {
                     // Results
                     if !viewModel.variations.isEmpty {
                         VStack(alignment: .leading, spacing: 16) {
-                            Text("Generated Variations")
-                                .font(.title3.bold())
-                                .padding(.horizontal, 16)
+                            HStack {
+                                Text("Generated Variations")
+                                    .font(.title3.bold())
+                                Spacer()
+                                Text("Generado con IA · Verifica antes de usar")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.horizontal, 16)
 
                             ForEach(viewModel.variations) { variation in
                                 VStack(alignment: .leading, spacing: 8) {
