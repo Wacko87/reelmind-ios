@@ -7,6 +7,8 @@ public actor LocalVaultService {
     private var cachedReelsModDate: Date?
     private var cachedFolders: [Folder]?
     private var cachedFoldersModDate: Date?
+    private var cachedPrompts: [SavedPrompt]?
+    private var cachedPromptsModDate: Date?
 
     private var fileManager: FileManager {
         FileManager.default
@@ -41,6 +43,10 @@ public actor LocalVaultService {
 
     private var foldersFileURL: URL {
         storageDirectory.appendingPathComponent("folders_vault.json")
+    }
+
+    private var promptsFileURL: URL {
+        storageDirectory.appendingPathComponent("saved_prompts_vault.json")
     }
 
     private static func createStorageIfNeeded() {
@@ -205,6 +211,58 @@ public actor LocalVaultService {
         } catch {
             SecurityAuditLogger.shared.log(event: "Failed to persist local folders vault.", severity: .warning)
         }
+    }
+
+    // MARK: - Saved Prompts Operations
+
+    public func loadPrompts() -> [SavedPrompt] {
+        Self.createStorageIfNeeded()
+        let diskModDate = fileModificationDate(for: promptsFileURL)
+        if let cached = cachedPrompts, let diskModDate, diskModDate == cachedPromptsModDate {
+            return cached
+        }
+
+        guard fileManager.fileExists(atPath: promptsFileURL.path) else {
+            return []
+        }
+
+        do {
+            let data = try Data(contentsOf: promptsFileURL)
+            let loaded = try JSONDecoder().decode([SavedPrompt].self, from: data)
+            self.cachedPrompts = loaded
+            self.cachedPromptsModDate = diskModDate
+            return loaded
+        } catch {
+            return []
+        }
+    }
+
+    public func savePrompts(_ prompts: [SavedPrompt]) {
+        self.cachedPrompts = prompts
+        Self.createStorageIfNeeded()
+        do {
+            let data = try JSONEncoder().encode(prompts)
+            try data.write(to: promptsFileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
+            self.cachedPromptsModDate = fileModificationDate(for: promptsFileURL)
+        } catch {
+            SecurityAuditLogger.shared.log(event: "Failed to persist saved prompts vault.", severity: .warning)
+        }
+    }
+
+    public func addOrUpdatePrompt(_ prompt: SavedPrompt) {
+        var existing = loadPrompts()
+        if let index = existing.firstIndex(where: { $0.id == prompt.id }) {
+            existing[index] = prompt
+        } else {
+            existing.insert(prompt, at: 0)
+        }
+        savePrompts(existing)
+    }
+
+    public func deletePrompt(id: String) {
+        var existing = loadPrompts()
+        existing.removeAll { $0.id == id }
+        savePrompts(existing)
     }
 }
 

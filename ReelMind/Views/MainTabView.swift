@@ -19,6 +19,12 @@ public struct MainTabView: View {
                 }
                 .tag(1)
 
+            SavedPromptsView()
+                .tabItem {
+                    Label("Prompts", systemImage: "text.book.closed.fill")
+                }
+                .tag(4)
+
             AskVaultView()
                 .tabItem {
                     Label("Ask AI", systemImage: "brain.head.profile")

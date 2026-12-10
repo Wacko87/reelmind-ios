@@ -122,6 +122,23 @@ public struct PromptStudioView: View {
                                             .foregroundStyle(Color.accentColor)
                                         Spacer()
                                         Button {
+                                            Task {
+                                                let item = SavedPrompt(
+                                                    title: variation.label,
+                                                    content: variation.prompt,
+                                                    targetModel: viewModel.targetModel,
+                                                    category: "IA"
+                                                )
+                                                _ = try? await VaultRepository.shared.createSavedPrompt(item)
+                                                viewModel.copyPrompt(variation.prompt)
+                                            }
+                                        } label: {
+                                            Label("Guardar", systemImage: "bookmark.fill")
+                                                .font(.caption)
+                                        }
+                                        .accessibilityLabel("Guardar \(variation.label) en Mis Prompts")
+
+                                        Button {
                                             viewModel.copyPrompt(variation.prompt)
                                         } label: {
                                             Label("Copy", systemImage: "doc.on.doc")

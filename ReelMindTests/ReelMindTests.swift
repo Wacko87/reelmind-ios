@@ -100,4 +100,44 @@ struct ReelMindTests {
             }
         }
     }
+
+    @Test("SavedPromptsViewModel creates, filters, favorites, and deletes prompts")
+    @MainActor
+    func savedPromptsCRUDAndFilter() async {
+        let vm = SavedPromptsViewModel()
+        let uniqueTitle = "Test Prompt \(UUID().uuidString.prefix(6))"
+        await vm.savePrompt(
+            title: uniqueTitle,
+            content: "Actúa como arquitecto SwiftUI",
+            englishContent: "Act as a SwiftUI architect",
+            targetModel: "Claude / ChatGPT",
+            category: "Seguridad",
+            tagsText: "swiftui, test"
+        )
+        #expect(vm.prompts.contains { $0.title == uniqueTitle && $0.category == "Seguridad" && $0.englishContent == "Act as a SwiftUI architect" })
+
+        vm.selectedCategoryFilter = "Diseño"
+        #expect(vm.filteredPrompts.contains { $0.title == uniqueTitle } == false)
+        vm.selectedCategoryFilter = "Seguridad"
+        vm.searchQuery = uniqueTitle
+        #expect(vm.filteredPrompts.count == 1)
+
+        if let created = vm.filteredPrompts.first {
+            await vm.toggleFavorite(for: created)
+            #expect(vm.prompts.first { $0.id == created.id }?.isFavorite == true)
+
+            // Switching to an organization hides personal prompts
+            let org = Organization(id: "org-test-1", name: "Equipo Test", slug: "equipo-test")
+            await vm.switchOrganization(to: org)
+            #expect(vm.filteredPrompts.contains { $0.id == created.id } == false)
+
+            await vm.switchOrganization(to: nil)
+            await vm.deletePrompt(id: created.id)
+            #expect(vm.prompts.contains { $0.id == created.id } == false)
+        }
+
+        let autoTitle = SavedPromptsViewModel.fallbackTitle(from: "Crea una arquitectura limpia en SwiftUI con observación")
+        #expect(autoTitle.isEmpty == false)
+        #expect(autoTitle.count <= 45)
+    }
 }

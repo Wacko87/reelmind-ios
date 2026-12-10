@@ -344,6 +344,117 @@ public final class APIClient: Sendable {
         return try JSONDecoder().decode(VaultAskResponse.self, from: data)
     }
 
+    // MARK: - Saved Prompts Endpoints (Personal & Organization Sync)
+
+    public func fetchSavedPrompts(orgId: String? = nil) async throws -> [SavedPrompt] {
+        var queryItems: [URLQueryItem] = []
+        if let orgId = orgId, !orgId.isEmpty {
+            queryItems.append(URLQueryItem(name: "org_id", value: orgId))
+        }
+        let url = try makeURL(path: "/api/saved-prompts", queryItems: queryItems)
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        applyHeaders(to: &request)
+
+        let (data, response) = try await executeData(for: request)
+        try validateResponse(response, data: data)
+        return try JSONDecoder().decode([SavedPrompt].self, from: data)
+    }
+
+    public func createSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt {
+        let url = try makeURL(path: "/api/saved-prompts")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        applyHeaders(to: &request)
+
+        struct CreateBody: Encodable {
+            let title: String
+            let content: String
+            let english_content: String
+            let target_model: String
+            let category: String
+            let tags: [String]
+            let is_favorite: Bool
+            let org_id: String?
+        }
+        request.httpBody = try JSONEncoder().encode(
+            CreateBody(
+                title: prompt.title,
+                content: prompt.content,
+                english_content: prompt.englishContent,
+                target_model: prompt.targetModel,
+                category: prompt.category,
+                tags: prompt.tags,
+                is_favorite: prompt.isFavorite,
+                org_id: prompt.orgId
+            )
+        )
+
+        let (data, response) = try await executeData(for: request)
+        try validateResponse(response, data: data)
+        return try JSONDecoder().decode(SavedPrompt.self, from: data)
+    }
+
+    public func updateSavedPrompt(id: String, prompt: SavedPrompt) async throws -> SavedPrompt {
+        let safeId = try encodedPathSegment(id)
+        let url = try makeURL(path: "/api/saved-prompts/\(safeId)")
+        var request = URLRequest(url: url)
+        request.httpMethod = "PATCH"
+        applyHeaders(to: &request)
+
+        struct UpdateBody: Encodable {
+            let title: String
+            let content: String
+            let english_content: String
+            let target_model: String
+            let category: String
+            let tags: [String]
+            let is_favorite: Bool
+        }
+        request.httpBody = try JSONEncoder().encode(
+            UpdateBody(
+                title: prompt.title,
+                content: prompt.content,
+                english_content: prompt.englishContent,
+                target_model: prompt.targetModel,
+                category: prompt.category,
+                tags: prompt.tags,
+                is_favorite: prompt.isFavorite
+            )
+        )
+
+        let (data, response) = try await executeData(for: request)
+        try validateResponse(response, data: data)
+        return try JSONDecoder().decode(SavedPrompt.self, from: data)
+    }
+
+    public func deleteSavedPrompt(id: String) async throws {
+        let safeId = try encodedPathSegment(id)
+        let url = try makeURL(path: "/api/saved-prompts/\(safeId)")
+        var request = URLRequest(url: url)
+        request.httpMethod = "DELETE"
+        applyHeaders(to: &request)
+
+        let (data, response) = try await executeData(for: request)
+        try validateResponse(response, data: data)
+    }
+
+    public func analyzeAndTranslateSavedPrompt(_ text: String, categories: [String]) async throws -> GeminiService.PromptAutoMetadata {
+        let url = try makeURL(path: "/api/saved-prompts/translate")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        applyHeaders(to: &request)
+        struct Req: Encodable {
+            let text: String
+            let categories: [String]
+        }
+        request.httpBody = try JSONEncoder().encode(Req(text: text, categories: categories))
+
+        let (data, response) = try await executeData(for: request)
+        try validateResponse(response, data: data)
+        return try JSONDecoder().decode(GeminiService.PromptAutoMetadata.self, from: data)
+    }
+
     // MARK: - Authentication & Status
 
     public func registerUser(username: String, pin: String) async throws -> Bool {

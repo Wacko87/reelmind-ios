@@ -109,4 +109,48 @@ public final class VaultRepository: Sendable {
             return (answer, citations)
         }
     }
+
+    // MARK: - Saved Prompts (Personal & Organization Sync)
+
+    public func fetchSavedPrompts(orgId: String? = nil) async throws -> [SavedPrompt] {
+        if isServerModeEnabled {
+            return try await APIClient.shared.fetchSavedPrompts(orgId: orgId)
+        } else {
+            let all = await LocalVaultService.shared.loadPrompts()
+            return all.filter { $0.orgId == orgId }
+        }
+    }
+
+    public func createSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt {
+        if isServerModeEnabled {
+            return try await APIClient.shared.createSavedPrompt(prompt)
+        } else {
+            await LocalVaultService.shared.addOrUpdatePrompt(prompt)
+            return prompt
+        }
+    }
+
+    public func updateSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt {
+        if isServerModeEnabled {
+            return try await APIClient.shared.updateSavedPrompt(id: prompt.id, prompt: prompt)
+        } else {
+            await LocalVaultService.shared.addOrUpdatePrompt(prompt)
+            return prompt
+        }
+    }
+
+    public func deleteSavedPrompt(id: String) async throws {
+        if isServerModeEnabled {
+            try await APIClient.shared.deleteSavedPrompt(id: id)
+        } else {
+            await LocalVaultService.shared.deletePrompt(id: id)
+        }
+    }
+
+    public func analyzeAndTranslatePrompt(_ text: String, categories: [String]) async throws -> GeminiService.PromptAutoMetadata {
+        if isServerModeEnabled && !GeminiService.shared.hasApiKey {
+            return try await APIClient.shared.analyzeAndTranslateSavedPrompt(text, categories: categories)
+        }
+        return try await GeminiService.shared.analyzeAndTranslatePrompt(text, availableCategories: categories)
+    }
 }
