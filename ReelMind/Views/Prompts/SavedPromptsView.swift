@@ -358,11 +358,13 @@ private struct SavedPromptCard: View {
                 }
             }
 
-            HStack {
+            HStack(spacing: 8) {
                 Button(action: onEdit) {
                     Label("Editar", systemImage: "pencil")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(NeoBrutalTheme.muted)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
                 .buttonStyle(.plain)
 
@@ -373,6 +375,8 @@ private struct SavedPromptCard: View {
                         Label("A Personal", systemImage: "person.crop.circle")
                             .font(.caption.weight(.bold))
                             .foregroundStyle(NeoBrutalTheme.ink)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                     .buttonStyle(.plain)
                 } else if !organizations.isEmpty {
@@ -388,16 +392,20 @@ private struct SavedPromptCard: View {
                         Label("A Org", systemImage: "building.2")
                             .font(.caption.weight(.bold))
                             .foregroundStyle(NeoBrutalTheme.ink)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 if !prompt.englishContent.isEmpty {
                     Button(action: onCopyEnglish) {
                         Label("Copiar EN", systemImage: "doc.on.doc.fill")
                             .font(.caption.weight(.heavy))
-                            .foregroundStyle(NeoBrutalTheme.ink)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .foregroundStyle(Color(red: 10 / 255, green: 10 / 255, blue: 10 / 255))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
                             .neoBrutalPill(background: NeoBrutalTheme.yellow, shadowOffset: 2)
@@ -408,8 +416,10 @@ private struct SavedPromptCard: View {
                 Button(action: onCopy) {
                     Label(prompt.englishContent.isEmpty ? "Copiar Prompt" : "Copiar ES", systemImage: "doc.on.doc.fill")
                         .font(.caption.weight(.heavy))
-                        .foregroundStyle(NeoBrutalTheme.ink)
-                        .padding(.horizontal, 12)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .foregroundStyle(Color(red: 10 / 255, green: 10 / 255, blue: 10 / 255))
+                        .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .neoBrutalPill(background: NeoBrutalTheme.lime, shadowOffset: 2)
                 }
