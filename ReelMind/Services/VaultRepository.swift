@@ -29,7 +29,15 @@ public final class VaultRepository: Sendable {
         if isServerModeEnabled {
             return try await APIClient.shared.fetchFolders(orgId: orgId)
         } else {
-            return await LocalVaultService.shared.loadFolders()
+            let folders = await LocalVaultService.shared.loadFolders()
+            let reels = await LocalVaultService.shared.loadReels().filter { $0.orgId == orgId }
+            return folders.map { folder in
+                let count = reels.filter { $0.folderId == folder.id }.count
+                var updated = folder
+                updated.reelCount = count
+                updated.totalReelCount = count
+                return updated
+            }
         }
     }
 

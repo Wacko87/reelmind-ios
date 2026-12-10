@@ -33,7 +33,7 @@ public struct FolderFilterBar: View {
                 }
                 .accessibilityLabel("Show all folders")
 
-                ForEach(folders) { folder in
+                ForEach(folders.filter { $0.totalReelCount > 0 || selectedFolderId == $0.id }) { folder in
                     Button {
                         selectedFolderId = folder.id
                     } label: {

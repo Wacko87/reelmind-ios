@@ -50,6 +50,23 @@ public final class SavedPromptsViewModel {
         return ordered.sorted()
     }
 
+    public var filterBarCategories: [String] {
+        var ordered: [String] = []
+        var seen = Set<String>()
+        var candidates = scopedPrompts.map(\.category)
+        if let active = selectedCategoryFilter {
+            candidates.append(active)
+        }
+        for name in candidates {
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty, !seen.contains(trimmed.lowercased()) {
+                seen.insert(trimmed.lowercased())
+                ordered.append(trimmed)
+            }
+        }
+        return ordered.sorted()
+    }
+
     public var allKnownCategories: [String] {
         var ordered: [String] = []
         var seen = Set<String>()

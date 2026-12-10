@@ -27,8 +27,16 @@ public struct PlatformIconView: View {
                 Image(systemName: "play.rectangle.fill")
                     .resizable()
                     .scaledToFit()
+            case "facebook", "fb":
+                facebookIcon
             case "x", "twitter":
                 xIcon
+            case "threads":
+                Image(systemName: "at")
+                    .resizable()
+                    .scaledToFit()
+            case "linkedin":
+                linkedinIcon
             default:
                 Image(systemName: "globe")
                     .resizable()
@@ -95,6 +103,27 @@ public struct PlatformIconView: View {
                 with: .color(tint),
                 style: StrokeStyle(lineWidth: max(1.5, w * 0.13), lineCap: .round)
             )
+        }
+    }
+
+    private var facebookIcon: some View {
+        ZStack {
+            Circle()
+                .stroke(tint, lineWidth: max(1.25, size * 0.11))
+            Text("f")
+                .font(.system(size: size * 0.72, weight: .heavy, design: .rounded))
+                .foregroundStyle(tint)
+                .offset(y: size * 0.04)
+        }
+    }
+
+    private var linkedinIcon: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+                .stroke(tint, lineWidth: max(1.25, size * 0.11))
+            Text("in")
+                .font(.system(size: size * 0.52, weight: .heavy, design: .rounded))
+                .foregroundStyle(tint)
         }
     }
 }

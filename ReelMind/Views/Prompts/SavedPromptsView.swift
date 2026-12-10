@@ -11,7 +11,7 @@ public struct SavedPromptsView: View {
     public var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                if !viewModel.availableCategories.isEmpty {
+                if !viewModel.filterBarCategories.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             Button {
@@ -25,7 +25,7 @@ public struct SavedPromptsView: View {
                                     .neoBrutalPill(background: viewModel.selectedCategoryFilter == nil ? NeoBrutalTheme.lime : NeoBrutalTheme.card)
                             }
 
-                            ForEach(viewModel.availableCategories, id: \.self) { category in
+                            ForEach(viewModel.filterBarCategories, id: \.self) { category in
                                 Button {
                                     viewModel.selectedCategoryFilter = (viewModel.selectedCategoryFilter == category) ? nil : category
                                 } label: {

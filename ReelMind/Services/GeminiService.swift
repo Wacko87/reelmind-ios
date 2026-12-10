@@ -92,7 +92,11 @@ public final class GeminiService: Sendable {
         if lower.contains("instagram.com") { platform = "Instagram" }
         else if lower.contains("tiktok.com") { platform = "TikTok" }
         else if lower.contains("youtube.com") || lower.contains("youtu.be") { platform = "YouTube" }
+        else if lower.contains("facebook.com") || lower.contains("fb.watch") || lower.contains("fb.com") { platform = "Facebook" }
         else if lower.contains("twitter.com") || lower.contains("x.com") { platform = "X" }
+        else if lower.contains("threads.net") || lower.contains("threads.com") { platform = "Threads" }
+        else if lower.contains("linkedin.com") { platform = "LinkedIn" }
+        else if lower.contains("reddit.com") { platform = "Reddit" }
         else { platform = "Web" }
 
         let now = ISO8601DateFormatter().string(from: Date())
