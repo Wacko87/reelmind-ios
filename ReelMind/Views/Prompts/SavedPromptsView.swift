@@ -315,11 +315,11 @@ private struct SavedPromptCard: View {
                 .lineLimit(5)
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(NeoBrutalTheme.canvas)
+                .background(prompt.englishContent.isEmpty ? NeoBrutalTheme.canvas : NeoBrutalTheme.lime.opacity(0.16))
                 .clipShape(.rect(cornerRadius: 8))
                 .overlay(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(NeoBrutalTheme.ink.opacity(0.25), lineWidth: 1)
+                        .stroke(prompt.englishContent.isEmpty ? NeoBrutalTheme.ink.opacity(0.25) : NeoBrutalTheme.lime.opacity(0.75), lineWidth: 1)
                 )
 
             if !prompt.englishContent.isEmpty {
@@ -401,27 +401,33 @@ private struct SavedPromptCard: View {
 
                 if !prompt.englishContent.isEmpty {
                     Button(action: onCopyEnglish) {
-                        Label("Copiar EN", systemImage: "doc.on.doc.fill")
-                            .font(.caption.weight(.heavy))
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .foregroundStyle(Color(red: 10 / 255, green: 10 / 255, blue: 10 / 255))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .neoBrutalPill(background: NeoBrutalTheme.yellow, shadowOffset: 2)
+                        HStack(spacing: 4) {
+                            Image(systemName: "doc.on.doc.fill")
+                            Text("EN")
+                        }
+                        .font(.caption.weight(.heavy))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .foregroundStyle(Color(red: 10 / 255, green: 10 / 255, blue: 10 / 255))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .neoBrutalPill(background: NeoBrutalTheme.yellow, shadowOffset: 2)
                     }
                     .buttonStyle(.plain)
                 }
 
                 Button(action: onCopy) {
-                    Label(prompt.englishContent.isEmpty ? "Copiar Prompt" : "Copiar ES", systemImage: "doc.on.doc.fill")
-                        .font(.caption.weight(.heavy))
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .foregroundStyle(Color(red: 10 / 255, green: 10 / 255, blue: 10 / 255))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .neoBrutalPill(background: NeoBrutalTheme.lime, shadowOffset: 2)
+                    HStack(spacing: 4) {
+                        Image(systemName: "doc.on.doc.fill")
+                        Text(prompt.englishContent.isEmpty ? "Copiar" : "ES")
+                    }
+                    .font(.caption.weight(.heavy))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .foregroundStyle(Color(red: 10 / 255, green: 10 / 255, blue: 10 / 255))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .neoBrutalPill(background: NeoBrutalTheme.lime, shadowOffset: 2)
                 }
                 .buttonStyle(.plain)
             }
