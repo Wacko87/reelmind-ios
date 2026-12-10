@@ -205,6 +205,25 @@ public final class GeminiService: Sendable {
         public let category: String
         public let spanish_content: String?
         public let english_content: String
+
+        public init(title: String, category: String, spanish_content: String?, english_content: String) {
+            self.title = title
+            self.category = category
+            self.spanish_content = spanish_content
+            self.english_content = english_content
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case title, category, spanish_content, english_content
+        }
+
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.title = try container.decodeIfPresent(String.self, forKey: .title) ?? ""
+            self.category = try container.decodeIfPresent(String.self, forKey: .category) ?? "General"
+            self.spanish_content = try container.decodeIfPresent(String.self, forKey: .spanish_content)
+            self.english_content = try container.decodeIfPresent(String.self, forKey: .english_content) ?? ""
+        }
     }
 
     public func analyzeAndTranslatePrompt(_ promptText: String, availableCategories: [String]) async throws -> PromptAutoMetadata {
@@ -232,12 +251,46 @@ public final class GeminiService: Sendable {
         let rawJSON = try await callGemini(
             systemInstruction: systemInstruction,
             prompt: "Analyze and translate:\n\(isolateUntrustedInput(promptText))",
-            enforceJSON: true
+            enforceJSON: true,
+            maxOutputTokens: 8192
         )
-        guard let data = rawJSON.data(using: .utf8) else {
-            throw ReelMindError.decodingError(message: "Could not decode prompt metadata.")
+        return try Self.decodePromptMetadata(from: rawJSON)
+    }
+
+    static func decodePromptMetadata(from rawText: String) throws -> PromptAutoMetadata {
+        var cleaned = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if cleaned.hasPrefix("```") {
+            cleaned = cleaned
+                .replacingOccurrences(of: "^```(?:json)?\\s*", with: "", options: .regularExpression)
+                .replacingOccurrences(of: "\\s*```$", with: "", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        return try JSONDecoder().decode(PromptAutoMetadata.self, from: data)
+        // Extract outermost JSON object or array if surrounded by extra text
+        if let firstBrace = cleaned.firstIndex(of: "{"),
+           let lastBrace = cleaned.lastIndex(of: "}"),
+           firstBrace <= lastBrace,
+           !cleaned.hasPrefix("[") {
+            cleaned = String(cleaned[firstBrace...lastBrace])
+        } else if let firstBracket = cleaned.firstIndex(of: "["),
+                  let lastBracket = cleaned.lastIndex(of: "]"),
+                  firstBracket <= lastBracket {
+            cleaned = String(cleaned[firstBracket...lastBracket])
+        }
+
+        guard let data = cleaned.data(using: .utf8) else {
+            throw ReelMindError.decodingError(message: "No se pudo interpretar la respuesta de Gemini.")
+        }
+
+        let decoder = JSONDecoder()
+        if let single = try? decoder.decode(PromptAutoMetadata.self, from: data) {
+            return single
+        }
+        if let array = try? decoder.decode([PromptAutoMetadata].self, from: data), let first = array.first {
+            return first
+        }
+        throw ReelMindError.decodingError(
+            message: "La respuesta de Gemini llegó incompleta o con formato inválido. Inténtalo de nuevo."
+        )
     }
 
     // MARK: - Health Check / Test API Key
@@ -289,7 +342,7 @@ public final class GeminiService: Sendable {
         "gemini-3.1-flash-lite"
     ]
 
-    private func callGemini(systemInstruction: String, prompt: String, enforceJSON: Bool) async throws -> String {
+    private func callGemini(systemInstruction: String, prompt: String, enforceJSON: Bool, maxOutputTokens: Int = 4096) async throws -> String {
         // Enforce rate limiting (Punto 19)
         try await rateLimiter.checkRateLimit()
 
@@ -306,7 +359,7 @@ public final class GeminiService: Sendable {
 
         var generationConfig: [String: Any] = [
             "temperature": 0.3,
-            "maxOutputTokens": 2048
+            "maxOutputTokens": maxOutputTokens
         ]
 
         if enforceJSON {

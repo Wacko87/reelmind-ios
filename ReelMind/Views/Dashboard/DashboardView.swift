@@ -487,7 +487,20 @@ private struct ManageReelToolsSheet: View {
                             viewModel.createTool(name: clean)
                             newToolName = ""
                         }
-                        .buttonStyle(.borderedProminent)
+                        .font(.subheadline.weight(.bold))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .background(
+                            newToolName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                ? Color(.systemGray4)
+                                : NeoBrutalTheme.lime,
+                            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        )
+                        .foregroundStyle(
+                            newToolName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                ? Color.secondary
+                                : Color(red: 10 / 255, green: 10 / 255, blue: 10 / 255)
+                        )
                         .disabled(newToolName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }

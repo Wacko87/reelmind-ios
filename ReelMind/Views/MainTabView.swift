@@ -37,6 +37,6 @@ public struct MainTabView: View {
                 }
                 .tag(3)
         }
-        .tint(NeoBrutalTheme.ink)
+        .tint(Color("AccentColor"))
     }
 }

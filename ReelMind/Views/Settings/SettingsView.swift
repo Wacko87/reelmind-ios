@@ -120,6 +120,7 @@ public struct SettingsView: View {
                 // Section 2: Advanced Homelab Mode (Optional)
                 Section {
                     Toggle("Self-Hosted Server Mode", isOn: $viewModel.useServerMode)
+                        .tint(NeoBrutalTheme.lime)
                         .onChange(of: viewModel.useServerMode) { _, _ in
                             viewModel.saveSettings()
                         }
@@ -185,6 +186,7 @@ public struct SettingsView: View {
 
                             Toggle("Acepto los Términos de Servicio y la Política de Privacidad", isOn: $viewModel.acceptedTerms)
                                 .font(.caption)
+                                .tint(NeoBrutalTheme.lime)
 
                             Button {
                                 Task {
@@ -223,6 +225,7 @@ public struct SettingsView: View {
                         get: { AppLockService.shared.isBiometricEnabled },
                         set: { AppLockService.shared.isBiometricEnabled = $0 }
                     ))
+                    .tint(NeoBrutalTheme.lime)
 
                     HStack {
                         Label("Keychain Protection", systemImage: "lock.shield.fill")
