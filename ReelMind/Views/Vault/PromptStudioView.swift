@@ -19,8 +19,19 @@ public struct PromptStudioView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     VStack(alignment: .leading, spacing: 12) {
-                        Label("Original Prompt", systemImage: "pencil.line")
-                            .font(.headline)
+                        HStack {
+                            Label("Original Prompt", systemImage: "pencil.line")
+                                .font(.headline)
+                            Spacer()
+                            if isPromptFocused {
+                                Button("Listo") {
+                                    isPromptFocused = false
+                                }
+                                .font(.subheadline.weight(.bold))
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                            }
+                        }
 
                         TextEditor(text: $viewModel.promptInput)
                             .focused($isPromptFocused)
@@ -193,7 +204,7 @@ public struct PromptStudioView: View {
                 }
                 .padding(.vertical, 16)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .scrollDismissesKeyboard(.immediately)
             .onTapGesture {
                 isPromptFocused = false
             }
@@ -201,6 +212,14 @@ public struct PromptStudioView: View {
             .background(NeoBrutalTheme.canvas.ignoresSafeArea())
             .navigationTitle("Prompt Studio")
             .toolbar {
+                if isPromptFocused {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Listo") {
+                            isPromptFocused = false
+                        }
+                        .fontWeight(.bold)
+                    }
+                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("Listo") {
