@@ -310,6 +310,7 @@ public struct SettingsView: View {
                     }
                 }
             }
+            .tint(Color.accentColor)
             .onDisappear {
                 viewModel.saveSettings()
             }
