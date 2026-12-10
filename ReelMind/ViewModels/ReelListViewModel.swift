@@ -20,6 +20,8 @@ public final class ReelListViewModel {
     public var statusAlertMessage: String? = nil
     public var isShowingNewOrgSheet: Bool = false
     public private(set) var availableTools: [String] = []
+    private var personalReelsCache: [Reel] = []
+    private var orgReelsCache: [String: [Reel]] = [:]
 
     private let repository: VaultRepository
 
@@ -71,10 +73,35 @@ public final class ReelListViewModel {
             self.reels = try await fetchedReels
             self.folders = try await fetchedFolders
             self.organizations = (try? await fetchedOrgs) ?? []
+            await refreshReelTransferCaches()
         } catch {
             self.errorMessage = error.localizedDescription
         }
         isLoading = false
+    }
+
+    private func refreshReelTransferCaches() async {
+        if selectedOrganization != nil {
+            personalReelsCache = (try? await repository.fetchReels(orgId: nil)) ?? []
+        } else {
+            personalReelsCache = self.reels
+            var cache: [String: [Reel]] = [:]
+            for org in organizations {
+                cache[org.id] = (try? await repository.fetchReels(orgId: org.id)) ?? []
+            }
+            orgReelsCache = cache
+        }
+    }
+
+    public func isReel(_ reel: Reel, alreadyInOrganization orgId: String?) -> Bool {
+        let targetList: [Reel]
+        if let orgId {
+            targetList = orgReelsCache[orgId] ?? []
+        } else {
+            targetList = personalReelsCache
+        }
+        let targetNorm = URLValidator.normalizedURL(reel.url)
+        return targetList.contains { URLValidator.normalizedURL($0.url) == targetNorm }
     }
 
     public func switchOrganization(to org: Organization?) async {
@@ -167,7 +194,14 @@ public final class ReelListViewModel {
 
     public func copyReel(_ reel: Reel, toOrganization targetOrg: Organization?) async {
         do {
-            _ = try await repository.copyReel(reel, toOrganization: targetOrg?.id)
+            let copied = try await repository.copyReel(reel, toOrganization: targetOrg?.id)
+            if let orgId = targetOrg?.id {
+                var list = orgReelsCache[orgId] ?? []
+                list.insert(copied, at: 0)
+                orgReelsCache[orgId] = list
+            } else {
+                personalReelsCache.insert(copied, at: 0)
+            }
             let destName = targetOrg?.name ?? "Bóveda Personal"
             self.statusAlertMessage = "Reel copiado a \(destName)."
         } catch {

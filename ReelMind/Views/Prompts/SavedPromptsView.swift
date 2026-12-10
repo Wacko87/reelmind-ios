@@ -120,6 +120,9 @@ public struct SavedPromptsView: View {
                                 prompt: prompt,
                                 isInOrganization: viewModel.selectedOrganization != nil,
                                 organizations: viewModel.organizations,
+                                isAlreadyInPersonal: viewModel.isPrompt(prompt, alreadyInOrganization: nil),
+                                isAlreadyInAllOrgs: viewModel.isPromptInAllOrganizations(prompt),
+                                isInOrg: { orgId in viewModel.isPrompt(prompt, alreadyInOrganization: orgId) },
                                 onCopy: { viewModel.copyPrompt(prompt.content) },
                                 onCopyEnglish: { viewModel.copyPrompt(prompt.englishContent) },
                                 onToggleFavorite: {
@@ -270,6 +273,9 @@ private struct SavedPromptCard: View {
     let prompt: SavedPrompt
     let isInOrganization: Bool
     let organizations: [Organization]
+    let isAlreadyInPersonal: Bool
+    let isAlreadyInAllOrgs: Bool
+    let isInOrg: (String) -> Bool
     let onCopy: () -> Void
     let onCopyEnglish: () -> Void
     let onToggleFavorite: () -> Void
@@ -372,29 +378,42 @@ private struct SavedPromptCard: View {
                     Button {
                         onTransfer(nil)
                     } label: {
-                        Label("A Personal", systemImage: "person.crop.circle")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(NeoBrutalTheme.ink)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
+                        Label(
+                            isAlreadyInPersonal ? "En Personal" : "A Personal",
+                            systemImage: isAlreadyInPersonal ? "checkmark.circle.fill" : "person.crop.circle"
+                        )
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(isAlreadyInPersonal ? NeoBrutalTheme.muted : NeoBrutalTheme.ink)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                     }
                     .buttonStyle(.plain)
+                    .disabled(isAlreadyInPersonal)
                 } else if !organizations.isEmpty {
                     Menu {
                         ForEach(organizations) { org in
+                            let alreadyThere = isInOrg(org.id)
                             Button {
                                 onTransfer(org)
                             } label: {
-                                Label(org.name, systemImage: "building.2")
+                                Label(
+                                    alreadyThere ? "\(org.name) (Ya copiado)" : org.name,
+                                    systemImage: alreadyThere ? "checkmark.circle.fill" : "building.2"
+                                )
                             }
+                            .disabled(alreadyThere)
                         }
                     } label: {
-                        Label("A Org", systemImage: "building.2")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(NeoBrutalTheme.ink)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
+                        Label(
+                            isAlreadyInAllOrgs ? "En Org" : "A Org",
+                            systemImage: isAlreadyInAllOrgs ? "checkmark.circle.fill" : "building.2"
+                        )
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(isAlreadyInAllOrgs ? NeoBrutalTheme.muted : NeoBrutalTheme.ink)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                     }
+                    .disabled(isAlreadyInAllOrgs)
                 }
 
                 Spacer(minLength: 4)

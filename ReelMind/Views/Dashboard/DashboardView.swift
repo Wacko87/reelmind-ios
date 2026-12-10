@@ -170,20 +170,30 @@ public struct DashboardView: View {
                                     if !viewModel.organizations.isEmpty {
                                         Menu("Copiar a Organización") {
                                             ForEach(viewModel.organizations) { org in
+                                                let alreadyThere = viewModel.isReel(reel, alreadyInOrganization: org.id)
                                                 Button {
                                                     Task { await viewModel.copyReel(reel, toOrganization: org) }
                                                 } label: {
-                                                    Label(org.name, systemImage: "building.2")
+                                                    Label(
+                                                        alreadyThere ? "\(org.name) (Ya copiado)" : org.name,
+                                                        systemImage: alreadyThere ? "checkmark.circle.fill" : "building.2"
+                                                    )
                                                 }
+                                                .disabled(alreadyThere)
                                             }
                                         }
                                     }
                                 } else {
+                                    let alreadyPersonal = viewModel.isReel(reel, alreadyInOrganization: nil)
                                     Button {
                                         Task { await viewModel.copyReel(reel, toOrganization: nil) }
                                     } label: {
-                                        Label("Copiar a Bóveda Personal", systemImage: "person.crop.circle")
+                                        Label(
+                                            alreadyPersonal ? "Ya en Bóveda Personal" : "Copiar a Bóveda Personal",
+                                            systemImage: alreadyPersonal ? "checkmark.circle.fill" : "person.crop.circle"
+                                        )
                                     }
+                                    .disabled(alreadyPersonal)
                                 }
                             }
                         }

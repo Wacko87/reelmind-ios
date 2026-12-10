@@ -169,8 +169,10 @@ struct ReelMindTests {
         // Copy to organization
         let org = Organization(id: "org-copy-\(UUID().uuidString.prefix(4))", name: "Equipo Copy", slug: "equipo-copy")
         if let created = vm.prompts.first(where: { $0.title == title }) {
+            #expect(vm.isPrompt(created, alreadyInOrganization: org.id) == false)
             await vm.copyPrompt(created, toOrganization: org)
             #expect(vm.statusAlertMessage?.contains("Equipo Copy") == true)
+            #expect(vm.isPrompt(created, alreadyInOrganization: org.id) == true)
 
             // Copying again to same org must warn duplicate
             await vm.copyPrompt(created, toOrganization: org)

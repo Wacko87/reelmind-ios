@@ -11,6 +11,8 @@ public final class SavedPromptsViewModel {
     public var vaultFolders: [Folder] = []
     public var customCategories: [String] = []
     public var selectedOrganization: Organization? = nil
+    private var personalPromptsCache: [SavedPrompt] = []
+    private var orgPromptsCache: [String: [SavedPrompt]] = [:]
     public var searchQuery: String = ""
     public var selectedCategoryFilter: String? = nil
     public var isLoading: Bool = false
@@ -166,10 +168,39 @@ public final class SavedPromptsViewModel {
             self.organizations = (try? await loadedOrgs) ?? []
             self.vaultFolders = (try? await loadedFolders) ?? []
             self.prompts = try await loadedPrompts
+            await refreshTransferCaches()
         } catch {
             self.errorMessage = error.localizedDescription
         }
         isLoading = false
+    }
+
+    private func refreshTransferCaches() async {
+        if selectedOrganization != nil {
+            personalPromptsCache = (try? await VaultRepository.shared.fetchSavedPrompts(orgId: nil)) ?? []
+        } else {
+            personalPromptsCache = self.prompts
+            var cache: [String: [SavedPrompt]] = [:]
+            for org in organizations {
+                cache[org.id] = (try? await VaultRepository.shared.fetchSavedPrompts(orgId: org.id)) ?? []
+            }
+            orgPromptsCache = cache
+        }
+    }
+
+    public func isPrompt(_ prompt: SavedPrompt, alreadyInOrganization orgId: String?) -> Bool {
+        let targetList: [SavedPrompt]
+        if let orgId {
+            targetList = orgPromptsCache[orgId] ?? []
+        } else {
+            targetList = personalPromptsCache
+        }
+        return findDuplicate(title: prompt.title, content: prompt.content, englishContent: prompt.englishContent, in: targetList) != nil
+    }
+
+    public func isPromptInAllOrganizations(_ prompt: SavedPrompt) -> Bool {
+        guard !organizations.isEmpty else { return false }
+        return organizations.allSatisfy { isPrompt(prompt, alreadyInOrganization: $0.id) }
     }
 
     public func switchOrganization(to org: Organization?) async {
@@ -333,6 +364,13 @@ public final class SavedPromptsViewModel {
                 updatedAt: now
             )
             let saved = try await VaultRepository.shared.createSavedPrompt(copy)
+            if let orgId = targetOrg?.id {
+                var list = orgPromptsCache[orgId] ?? []
+                list.insert(saved, at: 0)
+                orgPromptsCache[orgId] = list
+            } else {
+                personalPromptsCache.insert(saved, at: 0)
+            }
             if targetOrg?.id == selectedOrganization?.id {
                 prompts.insert(saved, at: 0)
             }
