@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct PromptStudioView: View {
     @State public var viewModel = PromptVaultViewModel()
+    @FocusState private var isPromptFocused: Bool
 
     public init() {}
 
@@ -22,6 +23,7 @@ public struct PromptStudioView: View {
                             .font(.headline)
 
                         TextEditor(text: $viewModel.promptInput)
+                            .focused($isPromptFocused)
                             .frame(minHeight: 100)
                             .padding(8)
                             .background(Color(.secondarySystemGroupedBackground))
@@ -55,6 +57,7 @@ public struct PromptStudioView: View {
                         }
 
                         Button {
+                            isPromptFocused = false
                             Task {
                                 await viewModel.optimize()
                             }
@@ -190,9 +193,22 @@ public struct PromptStudioView: View {
                 }
                 .padding(.vertical, 16)
             }
+            .scrollDismissesKeyboard(.interactively)
+            .onTapGesture {
+                isPromptFocused = false
+            }
             .background(Color(.systemGroupedBackground).ignoresSafeArea())
             .background(NeoBrutalTheme.canvas.ignoresSafeArea())
             .navigationTitle("Prompt Studio")
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Listo") {
+                        isPromptFocused = false
+                    }
+                    .fontWeight(.semibold)
+                }
+            }
             .sensoryFeedback(.success, trigger: viewModel.copyAlert)
             .alert("Prompt Copied!", isPresented: $viewModel.copyAlert) {
                 Button("OK", role: .cancel) {}
