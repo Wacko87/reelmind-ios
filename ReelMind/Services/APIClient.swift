@@ -201,6 +201,20 @@ public final class APIClient: Sendable {
         try validateResponse(response)
     }
 
+    public func copyReel(id: String, toOrganization targetOrgId: String?) async throws -> Reel {
+        let safeId = try encodedPathSegment(id)
+        let endpoint = try makeURL(path: "/api/reels/\(safeId)/copy")
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+        applyHeaders(to: &request)
+        struct Body: Encodable { let target_org_id: String? }
+        request.httpBody = try JSONEncoder().encode(Body(target_org_id: targetOrgId))
+
+        let (data, response) = try await executeData(for: request)
+        try validateResponse(response, data: data)
+        return try JSONDecoder().decode(Reel.self, from: data)
+    }
+
     // MARK: - Folders Endpoints
 
     public func fetchFolders(mediaType: String? = nil, orgId: String? = nil) async throws -> [Folder] {

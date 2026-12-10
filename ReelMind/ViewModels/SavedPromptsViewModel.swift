@@ -15,6 +15,7 @@ public final class SavedPromptsViewModel {
     public var selectedCategoryFilter: String? = nil
     public var isLoading: Bool = false
     public var errorMessage: String? = nil
+    public var statusAlertMessage: String? = nil
     public var copyAlert: Bool = false
 
     public static let presetCategories = [
@@ -187,6 +188,33 @@ public final class SavedPromptsViewModel {
         return joined.count > 44 ? String(joined.prefix(44)).trimmingCharacters(in: .whitespaces) + "…" : joined
     }
 
+    private static func normalize(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+    }
+
+    public func findDuplicate(
+        title: String,
+        content: String,
+        englishContent: String,
+        in list: [SavedPrompt],
+        excludingId: String? = nil
+    ) -> SavedPrompt? {
+        let normContent = Self.normalize(content)
+        let normEnglish = Self.normalize(englishContent)
+        let normTitle = Self.normalize(title)
+
+        return list.first { item in
+            if let excludingId, item.id == excludingId { return false }
+            if !normContent.isEmpty && Self.normalize(item.content) == normContent { return true }
+            if !normEnglish.isEmpty && !item.englishContent.isEmpty && Self.normalize(item.englishContent) == normEnglish { return true }
+            if !normTitle.isEmpty && Self.normalize(item.title) == normTitle { return true }
+            return false
+        }
+    }
+
+    @discardableResult
     public func savePrompt(
         existing: SavedPrompt? = nil,
         title: String,
@@ -195,10 +223,16 @@ public final class SavedPromptsViewModel {
         targetModel: String,
         category: String,
         tagsText: String
-    ) async {
+    ) async -> Bool {
         var cleanContent = content.trimmingCharacters(in: .whitespacesAndNewlines)
         var cleanEnglish = englishContent.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleanContent.isEmpty || !cleanEnglish.isEmpty else { return }
+        guard !cleanContent.isEmpty || !cleanEnglish.isEmpty else { return false }
+
+        if existing == nil,
+           let dup = findDuplicate(title: title, content: cleanContent, englishContent: cleanEnglish, in: scopedPrompts) {
+            self.statusAlertMessage = "Este prompt ya está guardado en este espacio («\(dup.title)»). No se ha duplicado."
+            return false
+        }
 
         var cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         var cleanCategory = category.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -225,6 +259,12 @@ public final class SavedPromptsViewModel {
             if cleanTitle.isEmpty {
                 cleanTitle = Self.fallbackTitle(from: cleanContent)
             }
+        }
+
+        if existing == nil,
+           let dup = findDuplicate(title: cleanTitle, content: cleanContent, englishContent: cleanEnglish, in: scopedPrompts) {
+            self.statusAlertMessage = "Este prompt ya está guardado en este espacio («\(dup.title)»). No se ha duplicado."
+            return false
         }
 
         let finalCategory = cleanCategory.isEmpty ? "General" : cleanCategory
@@ -264,8 +304,42 @@ public final class SavedPromptsViewModel {
                 let saved = try await VaultRepository.shared.createSavedPrompt(draft)
                 prompts.insert(saved, at: 0)
             }
+            return true
         } catch {
             self.errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    public func copyPrompt(_ prompt: SavedPrompt, toOrganization targetOrg: Organization?) async {
+        do {
+            let targetList = try await VaultRepository.shared.fetchSavedPrompts(orgId: targetOrg?.id)
+            if let dup = findDuplicate(title: prompt.title, content: prompt.content, englishContent: prompt.englishContent, in: targetList) {
+                let destName = targetOrg?.name ?? "Bóveda Personal"
+                self.statusAlertMessage = "Este prompt ya existe en \(destName) («\(dup.title)»). No se ha duplicado."
+                return
+            }
+            let now = ISO8601DateFormatter().string(from: Date())
+            let copy = SavedPrompt(
+                title: prompt.title,
+                content: prompt.content,
+                englishContent: prompt.englishContent,
+                targetModel: prompt.targetModel,
+                category: prompt.category,
+                tags: prompt.tags,
+                isFavorite: prompt.isFavorite,
+                orgId: targetOrg?.id,
+                createdAt: now,
+                updatedAt: now
+            )
+            let saved = try await VaultRepository.shared.createSavedPrompt(copy)
+            if targetOrg?.id == selectedOrganization?.id {
+                prompts.insert(saved, at: 0)
+            }
+            let destName = targetOrg?.name ?? "Bóveda Personal"
+            self.statusAlertMessage = "Prompt copiado a \(destName)."
+        } catch {
+            self.statusAlertMessage = error.localizedDescription
         }
     }
 

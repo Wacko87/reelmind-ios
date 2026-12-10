@@ -17,6 +17,7 @@ public final class ReelListViewModel {
     public var searchQuery: String = ""
     public var isLoading: Bool = false
     public var errorMessage: String? = nil
+    public var statusAlertMessage: String? = nil
     public var isShowingNewOrgSheet: Bool = false
     public private(set) var availableTools: [String] = []
 
@@ -161,6 +162,16 @@ public final class ReelListViewModel {
             await loadData()
         } catch {
             self.errorMessage = "Error eliminando carpeta: \(error.localizedDescription)"
+        }
+    }
+
+    public func copyReel(_ reel: Reel, toOrganization targetOrg: Organization?) async {
+        do {
+            _ = try await repository.copyReel(reel, toOrganization: targetOrg?.id)
+            let destName = targetOrg?.name ?? "Bóveda Personal"
+            self.statusAlertMessage = "Reel copiado a \(destName)."
+        } catch {
+            self.statusAlertMessage = error.localizedDescription
         }
     }
 }

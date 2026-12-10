@@ -15,10 +15,13 @@ public final class VaultRepository: Sendable {
             return try await APIClient.shared.fetchReels(folderId: folderId, orgId: orgId)
         } else {
             let all = await LocalVaultService.shared.loadReels()
-            if let folderId = folderId, !folderId.isEmpty {
-                return all.filter { $0.folderId == folderId }
+            return all.filter { reel in
+                if reel.orgId != orgId { return false }
+                if let folderId = folderId, !folderId.isEmpty {
+                    return reel.folderId == folderId
+                }
+                return true
             }
-            return all
         }
     }
 
@@ -108,6 +111,50 @@ public final class VaultRepository: Sendable {
             try await APIClient.shared.deleteReel(id: id)
         } else {
             await LocalVaultService.shared.deleteReel(id: id)
+        }
+    }
+
+    public func copyReel(_ reel: Reel, toOrganization targetOrgId: String?) async throws -> Reel {
+        if isServerModeEnabled {
+            return try await APIClient.shared.copyReel(id: reel.id, toOrganization: targetOrgId)
+        } else {
+            let existing = await LocalVaultService.shared.loadReels().filter { $0.orgId == targetOrgId }
+            let targetNorm = URLValidator.normalizedURL(reel.url)
+            if let dup = existing.first(where: { URLValidator.normalizedURL($0.url) == targetNorm }) {
+                throw ReelMindError.serverError(message: "Este reel ya existe en el espacio destino: «\(dup.title)».")
+            }
+            let now = ISO8601DateFormatter().string(from: Date())
+            var copy = reel
+            copy = Reel(
+                id: UUID().uuidString,
+                url: reel.url,
+                platform: reel.platform,
+                author: reel.author,
+                authorUrl: reel.authorUrl,
+                originalTitle: reel.originalTitle,
+                thumbnailUrl: reel.thumbnailUrl,
+                duration: reel.duration,
+                title: reel.title,
+                summary: reel.summary,
+                aiTools: reel.aiTools,
+                keySteps: reel.keySteps,
+                prompts: reel.prompts,
+                tags: reel.tags,
+                difficulty: reel.difficulty,
+                estimatedTime: reel.estimatedTime,
+                status: reel.status,
+                userNotes: reel.userNotes,
+                folderId: nil,
+                folderName: nil,
+                orgId: targetOrgId,
+                mediaType: reel.mediaType,
+                images: reel.images,
+                isDuplicate: false,
+                createdAt: now,
+                updatedAt: now
+            )
+            await LocalVaultService.shared.addOrUpdateReel(copy)
+            return copy
         }
     }
 

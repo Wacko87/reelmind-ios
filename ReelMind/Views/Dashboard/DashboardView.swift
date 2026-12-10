@@ -113,6 +113,8 @@ public struct DashboardView: View {
                         }
                         .font(.caption.bold())
                         .buttonStyle(.borderedProminent)
+                        .tint(Color.accentColor)
+                        .foregroundStyle(.white)
                     }
                     .padding(12)
                     .neoBrutalCard(background: NeoBrutalTheme.card, cornerRadius: 12, shadowOffset: 3)
@@ -160,6 +162,28 @@ public struct DashboardView: View {
                                     }
                                 } label: {
                                     Label("Delete", systemImage: "trash")
+                                }
+                                .tint(.red)
+                            }
+                            .contextMenu {
+                                if viewModel.selectedOrganization == nil {
+                                    if !viewModel.organizations.isEmpty {
+                                        Menu("Copiar a Organización") {
+                                            ForEach(viewModel.organizations) { org in
+                                                Button {
+                                                    Task { await viewModel.copyReel(reel, toOrganization: org) }
+                                                } label: {
+                                                    Label(org.name, systemImage: "building.2")
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    Button {
+                                        Task { await viewModel.copyReel(reel, toOrganization: nil) }
+                                    } label: {
+                                        Label("Copiar a Bóveda Personal", systemImage: "person.crop.circle")
+                                    }
                                 }
                             }
                         }
@@ -309,6 +333,16 @@ public struct DashboardView: View {
             .task {
                 await viewModel.loadData()
             }
+            .alert("ReelMind", isPresented: Binding(
+                get: { viewModel.statusAlertMessage != nil },
+                set: { if !$0 { viewModel.statusAlertMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {
+                    viewModel.statusAlertMessage = nil
+                }
+            } message: {
+                Text(viewModel.statusAlertMessage ?? "")
+            }
         }
     }
 }
@@ -332,7 +366,20 @@ private struct ManageReelFoldersSheet: View {
                             newFolderName = ""
                             Task { await viewModel.createFolder(name: name) }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .font(.subheadline.weight(.bold))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .background(
+                            newFolderName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                ? Color(.systemGray4)
+                                : NeoBrutalTheme.lime,
+                            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        )
+                        .foregroundStyle(
+                            newFolderName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                ? Color.secondary
+                                : Color(red: 10 / 255, green: 10 / 255, blue: 10 / 255)
+                        )
                         .disabled(newFolderName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
@@ -360,6 +407,7 @@ private struct ManageReelFoldersSheet: View {
                                 } label: {
                                     Label("Eliminar", systemImage: "trash")
                                 }
+                                .tint(.red)
                             }
                         }
                     }

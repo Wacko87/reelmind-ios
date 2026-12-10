@@ -33,8 +33,21 @@ public final class IngestionViewModel {
         errorMessage = nil
         analyzedReel = nil
 
+        let targetNorm = URLValidator.normalizedURL(trimmed)
+        if let existing = try? await repository.fetchReels(orgId: orgId),
+           let dup = existing.first(where: { URLValidator.normalizedURL($0.url) == targetNorm }) {
+            self.errorMessage = "Este reel ya está guardado en este espacio: «\(dup.title)»."
+            self.isAnalyzing = false
+            return false
+        }
+
         do {
             let result = try await repository.analyzeReel(url: trimmed, folderId: selectedFolderId, orgId: orgId)
+            if result.isDuplicate == true {
+                self.errorMessage = "Este reel ya estaba guardado en tu bóveda: «\(result.title)»."
+                self.isAnalyzing = false
+                return false
+            }
             self.analyzedReel = result
             self.isAnalyzing = false
             return true

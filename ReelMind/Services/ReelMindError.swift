@@ -110,4 +110,28 @@ public enum URLValidator {
         }
         return false
     }
+
+    /// Normalizes a web URL for duplicate comparison (strips www., trailing slash, and tracking query params).
+    public static func normalizedURL(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard var components = URLComponents(string: trimmed) else {
+            return trimmed.lowercased()
+        }
+        if let host = components.host?.lowercased(), host.hasPrefix("www.") {
+            components.host = String(host.dropFirst(4))
+        } else {
+            components.host = components.host?.lowercased()
+        }
+        components.scheme = components.scheme?.lowercased()
+        let trackingKeys: Set<String> = ["igsh", "igshid", "utm_source", "utm_medium", "utm_campaign", "fbclid", "si", "s", "t"]
+        if let items = components.queryItems {
+            let filtered = items.filter { !trackingKeys.contains($0.name.lowercased()) }
+            components.queryItems = filtered.isEmpty ? nil : filtered
+        }
+        var result = components.string ?? trimmed
+        while result.hasSuffix("/") {
+            result.removeLast()
+        }
+        return result.lowercased()
+    }
 }

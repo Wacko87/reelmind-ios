@@ -63,11 +63,12 @@ public struct FolderFilterBar: View {
                 if let onManageFolders {
                     Button(action: onManageFolders) {
                         Label("Gestionar", systemImage: "folder.badge.plus")
-                            .font(.subheadline.weight(.bold))
+                            .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
                             .foregroundStyle(NeoBrutalTheme.ink)
-                            .neoBrutalPill(background: NeoBrutalTheme.yellow)
+                            .background(NeoBrutalTheme.canvas, in: Capsule())
+                            .overlay(Capsule().stroke(NeoBrutalTheme.ink.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
                     }
                     .accessibilityLabel("Gestionar carpetas")
                 }

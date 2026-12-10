@@ -42,11 +42,12 @@ public struct SavedPromptsView: View {
                                 showingCategoriesSheet = true
                             } label: {
                                 Label("Gestionar", systemImage: "folder.badge.plus")
-                                    .font(.caption.weight(.bold))
+                                    .font(.caption.weight(.semibold))
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 6)
                                     .foregroundStyle(NeoBrutalTheme.ink)
-                                    .neoBrutalPill(background: NeoBrutalTheme.yellow)
+                                    .background(NeoBrutalTheme.canvas, in: Capsule())
+                                    .overlay(Capsule().stroke(NeoBrutalTheme.ink.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
                             }
                         }
                         .padding(.horizontal, 16)
@@ -68,6 +69,8 @@ public struct SavedPromptsView: View {
                         }
                         .font(.caption.bold())
                         .buttonStyle(.borderedProminent)
+                        .tint(Color.accentColor)
+                        .foregroundStyle(.white)
                     }
                     .padding(12)
                     .neoBrutalCard(background: NeoBrutalTheme.card, cornerRadius: 12, shadowOffset: 3)
@@ -115,6 +118,8 @@ public struct SavedPromptsView: View {
                         ForEach(viewModel.filteredPrompts) { prompt in
                             SavedPromptCard(
                                 prompt: prompt,
+                                isInOrganization: viewModel.selectedOrganization != nil,
+                                organizations: viewModel.organizations,
                                 onCopy: { viewModel.copyPrompt(prompt.content) },
                                 onCopyEnglish: { viewModel.copyPrompt(prompt.englishContent) },
                                 onToggleFavorite: {
@@ -123,6 +128,9 @@ public struct SavedPromptsView: View {
                                 onEdit: {
                                     editingPrompt = prompt
                                     showingEditor = true
+                                },
+                                onTransfer: { targetOrg in
+                                    Task { await viewModel.copyPrompt(prompt, toOrganization: targetOrg) }
                                 }
                             )
                             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
@@ -134,6 +142,7 @@ public struct SavedPromptsView: View {
                                 } label: {
                                     Label("Eliminar", systemImage: "trash")
                                 }
+                                .tint(.red)
                             }
                         }
                     }
@@ -240,6 +249,16 @@ public struct SavedPromptsView: View {
             .alert("¡Prompt copiado!", isPresented: $viewModel.copyAlert) {
                 Button("OK", role: .cancel) {}
             }
+            .alert("Prompts", isPresented: Binding(
+                get: { viewModel.statusAlertMessage != nil },
+                set: { if !$0 { viewModel.statusAlertMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {
+                    viewModel.statusAlertMessage = nil
+                }
+            } message: {
+                Text(viewModel.statusAlertMessage ?? "")
+            }
             .task {
                 await viewModel.loadPrompts()
             }
@@ -249,10 +268,13 @@ public struct SavedPromptsView: View {
 
 private struct SavedPromptCard: View {
     let prompt: SavedPrompt
+    let isInOrganization: Bool
+    let organizations: [Organization]
     let onCopy: () -> Void
     let onCopyEnglish: () -> Void
     let onToggleFavorite: () -> Void
     let onEdit: () -> Void
+    let onTransfer: (Organization?) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -343,6 +365,31 @@ private struct SavedPromptCard: View {
                         .foregroundStyle(NeoBrutalTheme.muted)
                 }
                 .buttonStyle(.plain)
+
+                if isInOrganization {
+                    Button {
+                        onTransfer(nil)
+                    } label: {
+                        Label("A Personal", systemImage: "person.crop.circle")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(NeoBrutalTheme.ink)
+                    }
+                    .buttonStyle(.plain)
+                } else if !organizations.isEmpty {
+                    Menu {
+                        ForEach(organizations) { org in
+                            Button {
+                                onTransfer(org)
+                            } label: {
+                                Label(org.name, systemImage: "building.2")
+                            }
+                        }
+                    } label: {
+                        Label("A Org", systemImage: "building.2")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(NeoBrutalTheme.ink)
+                    }
+                }
 
                 Spacer()
 
@@ -578,7 +625,20 @@ private struct ManageCategoriesSheet: View {
                             viewModel.createCategory(name: newCategoryName)
                             newCategoryName = ""
                         }
-                        .buttonStyle(.borderedProminent)
+                        .font(.subheadline.weight(.bold))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .background(
+                            newCategoryName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                ? Color(.systemGray4)
+                                : NeoBrutalTheme.lime,
+                            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        )
+                        .foregroundStyle(
+                            newCategoryName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                ? Color.secondary
+                                : Color(red: 10 / 255, green: 10 / 255, blue: 10 / 255)
+                        )
                         .disabled(newCategoryName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
@@ -602,6 +662,7 @@ private struct ManageCategoriesSheet: View {
                                 } label: {
                                     Label("Eliminar", systemImage: "trash")
                                 }
+                                .tint(.red)
                             }
                         }
                     }

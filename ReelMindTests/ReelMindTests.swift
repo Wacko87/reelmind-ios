@@ -150,6 +150,48 @@ struct ReelMindTests {
         #expect(vm.availableCategories.contains(renamedCat) == false)
     }
 
+    @Test("SavedPromptsViewModel blocks duplicates and copies between Personal and Org")
+    @MainActor
+    func savedPromptsDuplicateAndTransfer() async {
+        UserDefaults.appGroup.set(false, forKey: "reelmind_use_server_mode")
+        let vm = SavedPromptsViewModel()
+        let title = "PromptDup_\(UUID().uuidString.prefix(5))"
+        let body = "Resume este vídeo en 3 puntos clave \(UUID().uuidString.prefix(5))"
+
+        let firstSave = await vm.savePrompt(title: title, content: body, targetModel: "Claude / ChatGPT", category: "IA", tagsText: "")
+        #expect(firstSave == true)
+
+        // Second identical save must be blocked and trigger duplicate alert
+        let secondSave = await vm.savePrompt(title: title, content: body, targetModel: "Claude / ChatGPT", category: "IA", tagsText: "")
+        #expect(secondSave == false)
+        #expect(vm.statusAlertMessage?.contains("duplicado") == true)
+
+        // Copy to organization
+        let org = Organization(id: "org-copy-\(UUID().uuidString.prefix(4))", name: "Equipo Copy", slug: "equipo-copy")
+        if let created = vm.prompts.first(where: { $0.title == title }) {
+            await vm.copyPrompt(created, toOrganization: org)
+            #expect(vm.statusAlertMessage?.contains("Equipo Copy") == true)
+
+            // Copying again to same org must warn duplicate
+            await vm.copyPrompt(created, toOrganization: org)
+            #expect(vm.statusAlertMessage?.contains("duplicado") == true)
+
+            // Cleanup
+            await vm.deletePrompt(id: created.id)
+            await vm.switchOrganization(to: org)
+            if let orgCopy = vm.scopedPrompts.first(where: { $0.title == title }) {
+                await vm.deletePrompt(id: orgCopy.id)
+            }
+        }
+    }
+
+    @Test("URLValidator normalizes tracking params and www for duplicate reel detection")
+    func urlNormalizationPreventsDuplicates() {
+        let a = URLValidator.normalizedURL("https://www.instagram.com/reel/XYZ123/?igsh=abc123")
+        let b = URLValidator.normalizedURL("https://instagram.com/reel/XYZ123")
+        #expect(a == b)
+    }
+
     @Test("ReelListViewModel creates, renames, and deletes reel folders locally")
     @MainActor
     func reelFoldersCRUD() async {
