@@ -139,5 +139,34 @@ struct ReelMindTests {
         let autoTitle = SavedPromptsViewModel.fallbackTitle(from: "Crea una arquitectura limpia en SwiftUI con observación")
         #expect(autoTitle.isEmpty == false)
         #expect(autoTitle.count <= 45)
+
+        let customCat = "CatTest_\(UUID().uuidString.prefix(4))"
+        let renamedCat = "CatRenamed_\(UUID().uuidString.prefix(4))"
+        vm.createCategory(name: customCat)
+        #expect(vm.availableCategories.contains(customCat))
+        await vm.renameCategory(from: customCat, to: renamedCat)
+        #expect(vm.availableCategories.contains(renamedCat))
+        await vm.deleteCategory(name: renamedCat)
+        #expect(vm.availableCategories.contains(renamedCat) == false)
+    }
+
+    @Test("ReelListViewModel creates, renames, and deletes reel folders locally")
+    @MainActor
+    func reelFoldersCRUD() async {
+        UserDefaults.appGroup.set(false, forKey: "reelmind_use_server_mode")
+        let vm = ReelListViewModel()
+        let folderName = "FolderTest_\(UUID().uuidString.prefix(4))"
+        let renamedName = "FolderRenamed_\(UUID().uuidString.prefix(4))"
+
+        await vm.createFolder(name: folderName)
+        #expect(vm.folders.contains { $0.name == folderName })
+
+        if let created = vm.folders.first(where: { $0.name == folderName }) {
+            await vm.renameFolder(created, to: renamedName)
+            #expect(vm.folders.contains { $0.id == created.id && $0.name == renamedName })
+
+            await vm.deleteFolder(created)
+            #expect(vm.folders.contains { $0.id == created.id } == false)
+        }
     }
 }

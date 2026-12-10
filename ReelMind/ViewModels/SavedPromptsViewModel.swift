@@ -9,6 +9,7 @@ public final class SavedPromptsViewModel {
     public var prompts: [SavedPrompt] = []
     public var organizations: [Organization] = []
     public var vaultFolders: [Folder] = []
+    public var customCategories: [String] = []
     public var selectedOrganization: Organization? = nil
     public var searchQuery: String = ""
     public var selectedCategoryFilter: String? = nil
@@ -34,14 +35,22 @@ public final class SavedPromptsViewModel {
     }
 
     public var availableCategories: [String] {
-        let used = Set(scopedPrompts.map(\.category).filter { !$0.isEmpty })
-        return used.sorted()
+        var ordered: [String] = []
+        var seen = Set<String>()
+        for name in customCategories + scopedPrompts.map(\.category) {
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty, !seen.contains(trimmed.lowercased()) {
+                seen.insert(trimmed.lowercased())
+                ordered.append(trimmed)
+            }
+        }
+        return ordered.sorted()
     }
 
     public var allKnownCategories: [String] {
         var ordered: [String] = []
         var seen = Set<String>()
-        for name in vaultFolders.map(\.name) + Self.presetCategories + prompts.map(\.category) {
+        for name in customCategories + vaultFolders.map(\.name) + Self.presetCategories + prompts.map(\.category) {
             let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty, !seen.contains(trimmed.lowercased()) {
                 seen.insert(trimmed.lowercased())
@@ -76,9 +85,78 @@ public final class SavedPromptsViewModel {
             }
     }
 
+    private var customCategoriesKey: String {
+        let scope = selectedOrganization?.id ?? "personal"
+        return "reelmind_prompt_categories_\(scope)"
+    }
+
+    private func loadCustomCategories() {
+        customCategories = UserDefaults.appGroup.stringArray(forKey: customCategoriesKey) ?? []
+    }
+
+    private func saveCustomCategories() {
+        UserDefaults.appGroup.set(customCategories, forKey: customCategoriesKey)
+    }
+
+    public func createCategory(name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if !customCategories.contains(where: { $0.caseInsensitiveCompare(trimmed) == .orderedSame }) {
+            customCategories.append(trimmed)
+            saveCustomCategories()
+        }
+    }
+
+    public func renameCategory(from oldName: String, to newName: String) async {
+        let cleanOld = oldName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanNew = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanOld.isEmpty, !cleanNew.isEmpty, cleanOld != cleanNew else { return }
+
+        if let idx = customCategories.firstIndex(where: { $0.caseInsensitiveCompare(cleanOld) == .orderedSame }) {
+            customCategories[idx] = cleanNew
+        } else if !customCategories.contains(where: { $0.caseInsensitiveCompare(cleanNew) == .orderedSame }) {
+            customCategories.append(cleanNew)
+        }
+        saveCustomCategories()
+
+        if selectedCategoryFilter?.caseInsensitiveCompare(cleanOld) == .orderedSame {
+            selectedCategoryFilter = cleanNew
+        }
+
+        let affected = scopedPrompts.filter { $0.category.caseInsensitiveCompare(cleanOld) == .orderedSame }
+        for var prompt in affected {
+            prompt.category = cleanNew
+            prompt.updatedAt = ISO8601DateFormatter().string(from: Date())
+            if let saved = try? await VaultRepository.shared.updateSavedPrompt(prompt),
+               let idx = prompts.firstIndex(where: { $0.id == saved.id }) {
+                prompts[idx] = saved
+            }
+        }
+    }
+
+    public func deleteCategory(name: String) async {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        customCategories.removeAll { $0.caseInsensitiveCompare(clean) == .orderedSame }
+        saveCustomCategories()
+        if selectedCategoryFilter?.caseInsensitiveCompare(clean) == .orderedSame {
+            selectedCategoryFilter = nil
+        }
+
+        let affected = scopedPrompts.filter { $0.category.caseInsensitiveCompare(clean) == .orderedSame }
+        for var prompt in affected {
+            prompt.category = "General"
+            prompt.updatedAt = ISO8601DateFormatter().string(from: Date())
+            if let saved = try? await VaultRepository.shared.updateSavedPrompt(prompt),
+               let idx = prompts.firstIndex(where: { $0.id == saved.id }) {
+                prompts[idx] = saved
+            }
+        }
+    }
+
     public func loadPrompts() async {
         isLoading = true
         errorMessage = nil
+        loadCustomCategories()
         do {
             let orgId = selectedOrganization?.id
             async let loadedOrgs = VaultRepository.shared.fetchOrganizations()
@@ -118,17 +196,21 @@ public final class SavedPromptsViewModel {
         category: String,
         tagsText: String
     ) async {
-        let cleanContent = content.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleanContent.isEmpty else { return }
+        var cleanContent = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        var cleanEnglish = englishContent.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanContent.isEmpty || !cleanEnglish.isEmpty else { return }
 
         var cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        var cleanEnglish = englishContent.trimmingCharacters(in: .whitespacesAndNewlines)
         var cleanCategory = category.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sourceForAI = cleanContent.isEmpty ? cleanEnglish : cleanContent
 
-        if cleanTitle.isEmpty {
-            if let meta = try? await VaultRepository.shared.analyzeAndTranslatePrompt(cleanContent, categories: allKnownCategories) {
-                if !meta.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if cleanTitle.isEmpty || cleanContent.isEmpty {
+            if let meta = try? await VaultRepository.shared.analyzeAndTranslatePrompt(sourceForAI, categories: allKnownCategories) {
+                if cleanTitle.isEmpty && !meta.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     cleanTitle = meta.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                }
+                if cleanContent.isEmpty, let es = meta.spanish_content?.trimmingCharacters(in: .whitespacesAndNewlines), !es.isEmpty {
+                    cleanContent = es
                 }
                 if cleanEnglish.isEmpty && !meta.english_content.isEmpty {
                     cleanEnglish = meta.english_content.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -136,6 +218,9 @@ public final class SavedPromptsViewModel {
                 if (cleanCategory.isEmpty || cleanCategory == "General") && !meta.category.isEmpty {
                     cleanCategory = meta.category.trimmingCharacters(in: .whitespacesAndNewlines)
                 }
+            }
+            if cleanContent.isEmpty {
+                cleanContent = cleanEnglish
             }
             if cleanTitle.isEmpty {
                 cleanTitle = Self.fallbackTitle(from: cleanContent)

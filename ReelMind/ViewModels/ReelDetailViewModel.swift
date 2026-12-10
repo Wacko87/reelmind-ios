@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 @MainActor
 public final class ReelDetailViewModel {
     public var reel: Reel
+    public var folders: [Folder] = []
     public var userNotes: String
     public var isSaving: Bool = false
     public var errorMessage: String? = nil
@@ -47,6 +48,23 @@ public final class ReelDetailViewModel {
             self.reel = updated
         } catch {
             self.errorMessage = "Could not update status: \(error.localizedDescription)"
+        }
+        isSaving = false
+    }
+
+    public func loadFolders() async {
+        self.folders = (try? await repository.fetchFolders(orgId: reel.orgId)) ?? []
+    }
+
+    public func updateFolder(to folderId: String?) async {
+        isSaving = true
+        errorMessage = nil
+        let update = ReelUpdateRequest(folderId: folderId ?? "")
+        do {
+            let updated = try await repository.updateReel(id: reel.id, update: update)
+            self.reel = updated
+        } catch {
+            self.errorMessage = "Could not update folder: \(error.localizedDescription)"
         }
         isSaving = false
     }

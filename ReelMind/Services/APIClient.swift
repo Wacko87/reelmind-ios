@@ -236,6 +236,29 @@ public final class APIClient: Sendable {
         return try JSONDecoder().decode(Folder.self, from: data)
     }
 
+    public func updateFolder(id: String, name: String) async throws {
+        let safeId = try encodedPathSegment(id)
+        let url = try makeURL(path: "/api/folders/\(safeId)")
+        var request = URLRequest(url: url)
+        request.httpMethod = "PATCH"
+        applyHeaders(to: &request)
+        request.httpBody = try JSONEncoder().encode(["name": name.trimmingCharacters(in: .whitespacesAndNewlines)])
+
+        let (data, response) = try await executeData(for: request)
+        try validateResponse(response, data: data)
+    }
+
+    public func deleteFolder(id: String) async throws {
+        let safeId = try encodedPathSegment(id)
+        let url = try makeURL(path: "/api/folders/\(safeId)")
+        var request = URLRequest(url: url)
+        request.httpMethod = "DELETE"
+        applyHeaders(to: &request)
+
+        let (data, response) = try await executeData(for: request)
+        try validateResponse(response, data: data)
+    }
+
     // MARK: - Organizations Endpoints (GitHub-style shared workspaces)
 
     public func fetchOrganizations() async throws -> [Organization] {

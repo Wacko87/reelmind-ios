@@ -3,6 +3,7 @@ import SwiftUI
 public struct SavedPromptsView: View {
     @State private var viewModel = SavedPromptsViewModel()
     @State private var showingEditor = false
+    @State private var showingCategoriesSheet = false
     @State private var editingPrompt: SavedPrompt? = nil
 
     public init() {}
@@ -35,6 +36,17 @@ public struct SavedPromptsView: View {
                                         .foregroundStyle(NeoBrutalTheme.ink)
                                         .neoBrutalPill(background: viewModel.selectedCategoryFilter == category ? NeoBrutalTheme.lime : NeoBrutalTheme.card)
                                 }
+                            }
+
+                            Button {
+                                showingCategoriesSheet = true
+                            } label: {
+                                Label("Gestionar", systemImage: "folder.badge.plus")
+                                    .font(.caption.weight(.bold))
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .foregroundStyle(NeoBrutalTheme.ink)
+                                    .neoBrutalPill(background: NeoBrutalTheme.yellow)
                             }
                         }
                         .padding(.horizontal, 16)
@@ -181,16 +193,30 @@ public struct SavedPromptsView: View {
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        editingPrompt = nil
-                        showingEditor = true
-                    } label: {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.title3)
-                            .foregroundStyle(Color.accentColor)
+                    HStack(spacing: 12) {
+                        Button {
+                            showingCategoriesSheet = true
+                        } label: {
+                            Image(systemName: "folder.badge.gearshape")
+                                .font(.title3)
+                                .foregroundStyle(NeoBrutalTheme.ink)
+                        }
+                        .accessibilityLabel("Gestionar categorías")
+
+                        Button {
+                            editingPrompt = nil
+                            showingEditor = true
+                        } label: {
+                            Image(systemName: "plus.circle.fill")
+                                .font(.title3)
+                                .foregroundStyle(Color.accentColor)
+                        }
+                        .accessibilityLabel("Nuevo prompt refinado")
                     }
-                    .accessibilityLabel("Nuevo prompt refinado")
                 }
+            }
+            .sheet(isPresented: $showingCategoriesSheet) {
+                ManageCategoriesSheet(viewModel: viewModel)
             }
             .sheet(isPresented: $showingEditor) {
                 PromptEditorSheet(
@@ -439,9 +465,9 @@ private struct PromptEditorSheet: View {
                         .textInputAutocapitalization(.never)
                 }
 
-                Section("Prompt Sintetizado (Español)") {
+                Section("Prompt en Español") {
                     TextEditor(text: $content)
-                        .frame(minHeight: 160)
+                        .frame(minHeight: 150)
                         .font(.system(.subheadline, design: .monospaced))
                 }
 
@@ -450,9 +476,11 @@ private struct PromptEditorSheet: View {
                         Task {
                             isTranslating = true
                             translationError = nil
+                            let hasSpanish = !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            let sourceText = hasSpanish ? content : englishContent
                             do {
                                 let meta = try await VaultRepository.shared.analyzeAndTranslatePrompt(
-                                    content,
+                                    sourceText,
                                     categories: availableCategories
                                 )
                                 if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !meta.title.isEmpty {
@@ -466,7 +494,12 @@ private struct PromptEditorSheet: View {
                                         customCategory = meta.category
                                     }
                                 }
-                                if !meta.english_content.isEmpty {
+                                if let es = meta.spanish_content?.trimmingCharacters(in: .whitespacesAndNewlines),
+                                   !es.isEmpty,
+                                   content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                    content = es
+                                }
+                                if !meta.english_content.isEmpty && englishContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                     englishContent = meta.english_content
                                 }
                             } catch {
@@ -481,11 +514,15 @@ private struct PromptEditorSheet: View {
                                     .padding(.trailing, 4)
                                 Text("Generando título, carpeta y traducción...")
                             } else {
-                                Label("Auto-titular, Categorizar y Traducir", systemImage: "sparkles")
+                                Label("Auto-titular, Categorizar y Traducir (ES ↔ EN)", systemImage: "sparkles")
                             }
                         }
                     }
-                    .disabled(content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isTranslating)
+                    .disabled(
+                        (content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+                         englishContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) ||
+                        isTranslating
+                    )
 
                     if let translationError {
                         Text(translationError)
@@ -497,9 +534,9 @@ private struct PromptEditorSheet: View {
                         .frame(minHeight: 140)
                         .font(.system(.subheadline, design: .monospaced))
                 } header: {
-                    Text("Traducción al Inglés (Ahorro de tokens)")
+                    Text("Prompt en Inglés (Ahorro de tokens)")
                 } footer: {
-                    Text("Los prompts en inglés suelen consumir entre un 20% y un 35% menos de tokens que en español.")
+                    Text("Puedes escribir en español o en inglés; la IA completará el otro idioma, el título corto y la carpeta.")
                 }
             }
             .navigationTitle(existing == nil ? "Nuevo Prompt" : "Editar Prompt")
@@ -514,9 +551,86 @@ private struct PromptEditorSheet: View {
                         dismiss()
                     }
                     .disabled(
-                        content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+                        englishContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     )
                 }
+            }
+        }
+    }
+}
+
+private struct ManageCategoriesSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var viewModel: SavedPromptsViewModel
+
+    @State private var newCategoryName = ""
+    @State private var renamingCategory: String? = nil
+    @State private var renameText = ""
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Crear Nueva Categoría") {
+                    HStack {
+                        TextField("Ej: SwiftUI, Finanzas, Copy...", text: $newCategoryName)
+                        Button("Crear") {
+                            viewModel.createCategory(name: newCategoryName)
+                            newCategoryName = ""
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(newCategoryName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+
+                Section("Categorías Disponibles") {
+                    ForEach(viewModel.allKnownCategories, id: \.self) { cat in
+                        HStack {
+                            Label(cat, systemImage: "folder.fill")
+                            Spacer()
+                            Button("Renombrar") {
+                                renamingCategory = cat
+                                renameText = cat
+                            }
+                            .font(.caption.bold())
+                            .buttonStyle(.bordered)
+                        }
+                        .swipeActions(edge: .trailing) {
+                            if cat != "General" {
+                                Button(role: .destructive) {
+                                    Task { await viewModel.deleteCategory(name: cat) }
+                                } label: {
+                                    Label("Eliminar", systemImage: "trash")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Categorías de Prompts")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Listo") { dismiss() }
+                }
+            }
+            .alert("Renombrar Categoría", isPresented: Binding(
+                get: { renamingCategory != nil },
+                set: { if !$0 { renamingCategory = nil } }
+            )) {
+                TextField("Nuevo nombre", text: $renameText)
+                Button("Guardar") {
+                    if let old = renamingCategory {
+                        let target = renameText
+                        Task { await viewModel.renameCategory(from: old, to: target) }
+                    }
+                    renamingCategory = nil
+                }
+                Button("Cancelar", role: .cancel) {
+                    renamingCategory = nil
+                }
+            } message: {
+                Text("Se actualizarán todos los prompts de esta categoría en el espacio actual.")
             }
         }
     }

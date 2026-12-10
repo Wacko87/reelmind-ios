@@ -3,10 +3,16 @@ import SwiftUI
 public struct FolderFilterBar: View {
     public let folders: [Folder]
     @Binding public var selectedFolderId: String?
+    public var onManageFolders: (() -> Void)? = nil
 
-    public init(folders: [Folder], selectedFolderId: Binding<String?>) {
+    public init(
+        folders: [Folder],
+        selectedFolderId: Binding<String?>,
+        onManageFolders: (() -> Void)? = nil
+    ) {
         self.folders = folders
         self._selectedFolderId = selectedFolderId
+        self.onManageFolders = onManageFolders
     }
 
     public var body: some View {
@@ -52,6 +58,18 @@ public struct FolderFilterBar: View {
                         )
                     }
                     .accessibilityLabel("Filter by folder \(folder.name)")
+                }
+
+                if let onManageFolders {
+                    Button(action: onManageFolders) {
+                        Label("Gestionar", systemImage: "folder.badge.plus")
+                            .font(.subheadline.weight(.bold))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .foregroundStyle(NeoBrutalTheme.ink)
+                            .neoBrutalPill(background: NeoBrutalTheme.yellow)
+                    }
+                    .accessibilityLabel("Gestionar carpetas")
                 }
             }
             .padding(.horizontal, 16)

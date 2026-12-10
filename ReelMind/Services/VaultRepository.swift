@@ -30,6 +30,34 @@ public final class VaultRepository: Sendable {
         }
     }
 
+    public func createFolder(name: String, icon: String = "📁", orgId: String? = nil) async throws -> Folder {
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if isServerModeEnabled {
+            return try await APIClient.shared.createFolder(request: FolderCreateRequest(name: cleanName, icon: icon, orgId: orgId))
+        } else {
+            let folder = Folder(name: cleanName, icon: icon, orgId: orgId)
+            await LocalVaultService.shared.addFolder(folder)
+            return folder
+        }
+    }
+
+    public func renameFolder(id: String, name: String) async throws {
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if isServerModeEnabled {
+            try await APIClient.shared.updateFolder(id: id, name: cleanName)
+        } else {
+            await LocalVaultService.shared.renameFolder(id: id, name: cleanName)
+        }
+    }
+
+    public func deleteFolder(id: String) async throws {
+        if isServerModeEnabled {
+            try await APIClient.shared.deleteFolder(id: id)
+        } else {
+            await LocalVaultService.shared.deleteFolder(id: id)
+        }
+    }
+
     public func analyzeReel(url: String, folderId: String? = nil, orgId: String? = nil) async throws -> Reel {
         if isServerModeEnabled {
             return try await APIClient.shared.analyzeReel(url: url, folderId: folderId, orgId: orgId)

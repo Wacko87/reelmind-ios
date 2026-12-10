@@ -66,6 +66,30 @@ public struct ReelDetailView: View {
                             .foregroundStyle(Color.accentColor)
                         }
                     }
+
+                    if !viewModel.folders.isEmpty {
+                        HStack {
+                            Label("Categoría", systemImage: "folder.fill")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Picker("Categoría", selection: Binding(
+                                get: { viewModel.reel.folderId ?? "" },
+                                set: { newVal in
+                                    Task {
+                                        await viewModel.updateFolder(to: newVal.isEmpty ? nil : newVal)
+                                    }
+                                }
+                            )) {
+                                Text("Sin categoría").tag("")
+                                ForEach(viewModel.folders) { folder in
+                                    Text("\(folder.icon) \(folder.name)").tag(folder.id)
+                                }
+                            }
+                            .pickerStyle(.menu)
+                        }
+                        .padding(.top, 4)
+                    }
                 }
                 .padding(.horizontal, 16)
 
@@ -167,6 +191,9 @@ public struct ReelDetailView: View {
         .sensoryFeedback(.selection, trigger: viewModel.reel.status)
         .alert("Copied to Clipboard", isPresented: $viewModel.showCopiedAlert) {
             Button("OK", role: .cancel) {}
+        }
+        .task {
+            await viewModel.loadFolders()
         }
     }
 }

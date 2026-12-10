@@ -129,4 +129,38 @@ public final class ReelListViewModel {
             self.errorMessage = "Failed to update favorite status: \(error.localizedDescription)"
         }
     }
+
+    public func createFolder(name: String, icon: String = "📁") async {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        do {
+            _ = try await repository.createFolder(name: clean, icon: icon, orgId: selectedOrganization?.id)
+            await loadData()
+        } catch {
+            self.errorMessage = "Error creando carpeta: \(error.localizedDescription)"
+        }
+    }
+
+    public func renameFolder(_ folder: Folder, to newName: String) async {
+        let clean = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, clean != folder.name else { return }
+        do {
+            try await repository.renameFolder(id: folder.id, name: clean)
+            await loadData()
+        } catch {
+            self.errorMessage = "Error renombrando carpeta: \(error.localizedDescription)"
+        }
+    }
+
+    public func deleteFolder(_ folder: Folder) async {
+        do {
+            try await repository.deleteFolder(id: folder.id)
+            if selectedFolderId == folder.id {
+                selectedFolderId = nil
+            }
+            await loadData()
+        } catch {
+            self.errorMessage = "Error eliminando carpeta: \(error.localizedDescription)"
+        }
+    }
 }

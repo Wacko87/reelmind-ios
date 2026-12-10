@@ -4,6 +4,7 @@ import TipKit
 public struct DashboardView: View {
     @State public var viewModel = ReelListViewModel()
     @State private var showingIngestionSheet = false
+    @State private var showingFoldersSheet = false
     @State private var showNewOrgAlert = false
     @State private var newOrgName = ""
     @State private var showInviteMemberAlert = false
@@ -53,7 +54,8 @@ public struct DashboardView: View {
                 // Folder Filter Bar
                 FolderFilterBar(
                     folders: viewModel.folders,
-                    selectedFolderId: $viewModel.selectedFolderId
+                    selectedFolderId: $viewModel.selectedFolderId,
+                    onManageFolders: { showingFoldersSheet = true }
                 )
                 .padding(.top, 4)
 
@@ -247,14 +249,25 @@ public struct DashboardView: View {
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showingIngestionSheet = true
-                    } label: {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.title3)
-                            .foregroundStyle(Color.accentColor)
+                    HStack(spacing: 12) {
+                        Button {
+                            showingFoldersSheet = true
+                        } label: {
+                            Image(systemName: "folder.badge.gearshape")
+                                .font(.title3)
+                                .foregroundStyle(NeoBrutalTheme.ink)
+                        }
+                        .accessibilityLabel("Gestionar categorías")
+
+                        Button {
+                            showingIngestionSheet = true
+                        } label: {
+                            Image(systemName: "plus.circle.fill")
+                                .font(.title3)
+                                .foregroundStyle(Color.accentColor)
+                        }
+                        .accessibilityLabel("Add new reel to vault")
                     }
-                    .accessibilityLabel("Add new reel to vault")
                 }
             }
             .alert("Nueva Organización", isPresented: $showNewOrgAlert) {
@@ -283,6 +296,9 @@ public struct DashboardView: View {
             } message: {
                 Text("Introduce el nombre del usuario registrado para darle acceso a esta bóveda.")
             }
+            .sheet(isPresented: $showingFoldersSheet) {
+                ManageReelFoldersSheet(viewModel: viewModel)
+            }
             .sheet(isPresented: $showingIngestionSheet) {
                 IngestionSheetView(orgId: viewModel.selectedOrganization?.id) {
                     Task {
@@ -292,6 +308,87 @@ public struct DashboardView: View {
             }
             .task {
                 await viewModel.loadData()
+            }
+        }
+    }
+}
+
+private struct ManageReelFoldersSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var viewModel: ReelListViewModel
+
+    @State private var newFolderName = ""
+    @State private var renamingFolder: Folder? = nil
+    @State private var renameText = ""
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Crear Nueva Categoría / Carpeta") {
+                    HStack {
+                        TextField("Ej: SwiftUI, Automatización, Diseño...", text: $newFolderName)
+                        Button("Crear") {
+                            let name = newFolderName
+                            newFolderName = ""
+                            Task { await viewModel.createFolder(name: name) }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(newFolderName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+
+                Section("Categorías Actuales") {
+                    if viewModel.folders.isEmpty {
+                        Text("No hay categorías todavía en este espacio.")
+                            .foregroundStyle(.secondary)
+                            .font(.subheadline)
+                    } else {
+                        ForEach(viewModel.folders) { folder in
+                            HStack {
+                                Text("\(folder.icon) \(folder.name)")
+                                Spacer()
+                                Button("Renombrar") {
+                                    renamingFolder = folder
+                                    renameText = folder.name
+                                }
+                                .font(.caption.bold())
+                                .buttonStyle(.bordered)
+                            }
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) {
+                                    Task { await viewModel.deleteFolder(folder) }
+                                } label: {
+                                    Label("Eliminar", systemImage: "trash")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Categorías de Reels")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Listo") { dismiss() }
+                }
+            }
+            .alert("Renombrar Categoría", isPresented: Binding(
+                get: { renamingFolder != nil },
+                set: { if !$0 { renamingFolder = nil } }
+            )) {
+                TextField("Nuevo nombre", text: $renameText)
+                Button("Guardar") {
+                    if let folder = renamingFolder {
+                        let target = renameText
+                        Task { await viewModel.renameFolder(folder, to: target) }
+                    }
+                    renamingFolder = nil
+                }
+                Button("Cancelar", role: .cancel) {
+                    renamingFolder = nil
+                }
+            } message: {
+                Text("Se actualizará el nombre de la categoría en tu bóveda.")
             }
         }
     }

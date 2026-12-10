@@ -213,6 +213,42 @@ public actor LocalVaultService {
         }
     }
 
+    public func addFolder(_ folder: Folder) {
+        var existing = loadFolders()
+        existing.append(folder)
+        saveFolders(existing)
+    }
+
+    public func renameFolder(id: String, name: String) {
+        var folders = loadFolders()
+        if let idx = folders.firstIndex(where: { $0.id == id }) {
+            folders[idx].name = name
+            saveFolders(folders)
+        }
+        var reels = loadReels()
+        var changed = false
+        for i in reels.indices where reels[i].folderId == id {
+            reels[i].folderName = name
+            changed = true
+        }
+        if changed { saveReels(reels) }
+    }
+
+    public func deleteFolder(id: String) {
+        var folders = loadFolders()
+        folders.removeAll { $0.id == id }
+        saveFolders(folders)
+
+        var reels = loadReels()
+        var changed = false
+        for i in reels.indices where reels[i].folderId == id {
+            reels[i].folderId = nil
+            reels[i].folderName = nil
+            changed = true
+        }
+        if changed { saveReels(reels) }
+    }
+
     // MARK: - Saved Prompts Operations
 
     public func loadPrompts() -> [SavedPrompt] {
