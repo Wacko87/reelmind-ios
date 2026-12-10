@@ -75,6 +75,7 @@ public final class VaultRepository: Sendable {
         } else {
             var reel = try await GeminiService.shared.analyzeContent(urlOrText: url)
             reel.folderId = folderId
+            reel.aiTools = []
             await LocalVaultService.shared.addOrUpdateReel(reel)
             return reel
         }
@@ -107,6 +108,7 @@ public final class VaultRepository: Sendable {
             if let notes = update.userNotes { reel.userNotes = notes }
             if let title = update.title { reel.title = title }
             if let tags = update.tags { reel.tags = tags }
+            if let aiTools = update.aiTools { reel.aiTools = aiTools }
             if let folderId = update.folderId {
                 if folderId.isEmpty {
                     reel.folderId = nil

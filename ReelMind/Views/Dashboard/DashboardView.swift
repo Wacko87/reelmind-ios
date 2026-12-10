@@ -5,6 +5,7 @@ public struct DashboardView: View {
     @State public var viewModel = ReelListViewModel()
     @State private var showingIngestionSheet = false
     @State private var showingFoldersSheet = false
+    @State private var showingToolsSheet = false
     @State private var showNewOrgAlert = false
     @State private var newOrgName = ""
     @State private var showInviteMemberAlert = false
@@ -295,6 +296,15 @@ public struct DashboardView: View {
                         .accessibilityLabel("Gestionar categorías")
 
                         Button {
+                            showingToolsSheet = true
+                        } label: {
+                            Image(systemName: "wrench.and.screwdriver")
+                                .font(.title3)
+                                .foregroundStyle(NeoBrutalTheme.ink)
+                        }
+                        .accessibilityLabel("Gestionar herramientas")
+
+                        Button {
                             showingIngestionSheet = true
                         } label: {
                             Image(systemName: "plus.circle.fill")
@@ -353,6 +363,9 @@ public struct DashboardView: View {
                 }
             } message: {
                 Text(viewModel.statusAlertMessage ?? "")
+            }
+            .sheet(isPresented: $showingToolsSheet) {
+                ManageReelToolsSheet(viewModel: viewModel)
             }
         }
     }
@@ -448,6 +461,91 @@ private struct ManageReelFoldersSheet: View {
                 }
             } message: {
                 Text("Se actualizará el nombre de la categoría en tu bóveda.")
+            }
+        }
+    }
+}
+
+private struct ManageReelToolsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var viewModel: ReelListViewModel
+
+    @State private var newToolName = ""
+    @State private var renamingTool: String? = nil
+    @State private var renameText = ""
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Crear Nueva Herramienta IA") {
+                    HStack {
+                        TextField("Ej: Claude, Midjourney, Cursor...", text: $newToolName)
+                            .autocorrectionDisabled()
+                        Button("Crear") {
+                            let clean = newToolName.trimmingCharacters(in: .whitespacesAndNewlines)
+                            guard !clean.isEmpty else { return }
+                            viewModel.createTool(name: clean)
+                            newToolName = ""
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(newToolName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+
+                Section("Herramientas Existentes") {
+                    if viewModel.allKnownTools.isEmpty {
+                        Text("No hay herramientas creadas todavía.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(viewModel.allKnownTools, id: \.self) { tool in
+                            HStack {
+                                Label(tool, systemImage: "wrench.and.screwdriver")
+                                Spacer()
+                                Button {
+                                    renamingTool = tool
+                                    renameText = tool
+                                } label: {
+                                    Image(systemName: "pencil")
+                                        .foregroundStyle(Color.accentColor)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Renombrar \(tool)")
+                            }
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) {
+                                    Task { await viewModel.deleteTool(name: tool) }
+                                } label: {
+                                    Label("Eliminar", systemImage: "trash")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Herramientas IA")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Listo") { dismiss() }
+                }
+            }
+            .alert("Renombrar Herramienta", isPresented: Binding(
+                get: { renamingTool != nil },
+                set: { if !$0 { renamingTool = nil } }
+            )) {
+                TextField("Nuevo nombre", text: $renameText)
+                Button("Guardar") {
+                    if let old = renamingTool {
+                        let target = renameText
+                        Task { await viewModel.renameTool(from: old, to: target) }
+                    }
+                    renamingTool = nil
+                }
+                Button("Cancelar", role: .cancel) {
+                    renamingTool = nil
+                }
+            } message: {
+                Text("Se actualizará el nombre en los reels que tengan esta herramienta asignada.")
             }
         }
     }

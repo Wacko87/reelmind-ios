@@ -3,6 +3,7 @@ import SwiftUI
 public struct ReelDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State public var viewModel: ReelDetailViewModel
+    @State private var showingToolsPicker = false
 
     public init(reel: Reel) {
         self._viewModel = State(initialValue: ReelDetailViewModel(reel: reel))
@@ -110,29 +111,63 @@ public struct ReelDetailView: View {
                 .clipShape(.rect(cornerRadius: 14))
                 .padding(.horizontal, 16)
 
-                // AI Tools
-                if !viewModel.reel.aiTools.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label("Mentioned AI Tools", systemImage: "wrench.and.screwdriver")
+                // AI Tools (Manual Assignment)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Label("Herramientas IA", systemImage: "wrench.and.screwdriver")
                             .font(.headline)
+                        Spacer()
+                        Button {
+                            showingToolsPicker = true
+                        } label: {
+                            Label("Asignar", systemImage: "plus.circle.fill")
+                                .font(.caption.weight(.bold))
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
 
+                    if viewModel.reel.aiTools.isEmpty {
+                        Text("Sin herramientas asignadas")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    } else {
                         FlowLayout(spacing: 8) {
                             ForEach(viewModel.reel.aiTools, id: \.self) { tool in
-                                Text(tool)
-                                    .font(.subheadline.weight(.semibold))
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
-                                    .background(Color.accentColor.opacity(0.12))
-                                    .foregroundStyle(Color.accentColor)
-                                    .clipShape(Capsule())
+                                HStack(spacing: 5) {
+                                    Text(tool)
+                                    Button {
+                                        let next = viewModel.reel.aiTools.filter { $0.caseInsensitiveCompare(tool) != .orderedSame }
+                                        Task { await viewModel.updateTools(to: next) }
+                                    } label: {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .font(.caption)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("Quitar \(tool)")
+                                }
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 6)
+                                .background(Color.accentColor.opacity(0.12))
+                                .foregroundStyle(Color.accentColor)
+                                .clipShape(Capsule())
                             }
                         }
                     }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(.secondarySystemGroupedBackground))
-                    .clipShape(.rect(cornerRadius: 14))
-                    .padding(.horizontal, 16)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.secondarySystemGroupedBackground))
+                .clipShape(.rect(cornerRadius: 14))
+                .padding(.horizontal, 16)
+                .sheet(isPresented: $showingToolsPicker) {
+                    AssignToolsSheet(
+                        selectedTools: viewModel.reel.aiTools,
+                        onSave: { newTools in
+                            Task { await viewModel.updateTools(to: newTools) }
+                        }
+                    )
                 }
 
                 // Steps
@@ -197,6 +232,100 @@ public struct ReelDetailView: View {
         }
         .task {
             await viewModel.loadFolders()
+        }
+    }
+}
+
+private struct AssignToolsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let onSave: ([String]) -> Void
+
+    @State private var selected: [String]
+    @State private var newToolName = ""
+    private var catalog = ToolCatalogStore.shared
+
+    init(selectedTools: [String], onSave: @escaping ([String]) -> Void) {
+        self._selected = State(initialValue: selectedTools)
+        self.onSave = onSave
+    }
+
+    private var allTools: [String] {
+        catalog.allTools(including: selected)
+    }
+
+    private func isSelected(_ tool: String) -> Bool {
+        selected.contains { $0.caseInsensitiveCompare(tool) == .orderedSame }
+    }
+
+    private func toggle(_ tool: String) {
+        if isSelected(tool) {
+            selected.removeAll { $0.caseInsensitiveCompare(tool) == .orderedSame }
+        } else {
+            selected.append(tool)
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Añadir nueva herramienta") {
+                    HStack {
+                        TextField("Ej. Claude, Midjourney, Cursor...", text: $newToolName)
+                            .autocorrectionDisabled()
+                        Button("Añadir") {
+                            let clean = newToolName.trimmingCharacters(in: .whitespacesAndNewlines)
+                            guard !clean.isEmpty else { return }
+                            catalog.addTool(clean)
+                            if !isSelected(clean) {
+                                selected.append(clean)
+                            }
+                            newToolName = ""
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(newToolName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+
+                Section("Herramientas disponibles") {
+                    if allTools.isEmpty {
+                        Text("Todavía no has creado herramientas. Añade una arriba.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(allTools, id: \.self) { tool in
+                            Button {
+                                toggle(tool)
+                            } label: {
+                                HStack {
+                                    Text(tool)
+                                        .foregroundStyle(.primary)
+                                    Spacer()
+                                    if isSelected(tool) {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .foregroundStyle(Color.accentColor)
+                                    } else {
+                                        Image(systemName: "circle")
+                                            .foregroundStyle(.tertiary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Herramientas IA")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancelar") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Guardar") {
+                        onSave(selected)
+                        dismiss()
+                    }
+                    .fontWeight(.bold)
+                }
+            }
         }
     }
 }

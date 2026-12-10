@@ -208,4 +208,60 @@ public final class ReelListViewModel {
             self.statusAlertMessage = error.localizedDescription
         }
     }
+
+    // MARK: - AI Tools Management
+
+    public var allKnownTools: [String] {
+        ToolCatalogStore.shared.allTools(including: availableTools)
+    }
+
+    public func createTool(name: String) {
+        ToolCatalogStore.shared.addTool(name)
+    }
+
+    public func renameTool(from oldName: String, to newName: String) async {
+        let cleanOld = oldName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanNew = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanOld.isEmpty, !cleanNew.isEmpty else { return }
+        ToolCatalogStore.shared.renameTool(from: cleanOld, to: cleanNew)
+
+        let affected = reels.filter { reel in
+            reel.aiTools.contains { $0.caseInsensitiveCompare(cleanOld) == .orderedSame }
+        }
+        for reel in affected {
+            var next = reel.aiTools.map {
+                $0.caseInsensitiveCompare(cleanOld) == .orderedSame ? cleanNew : $0
+            }
+            // Deduplicate case-insensitively
+            var seen = Set<String>()
+            next = next.filter { seen.insert($0.lowercased()).inserted }
+            if let updated = try? await repository.updateReel(id: reel.id, update: ReelUpdateRequest(aiTools: next)),
+               let idx = reels.firstIndex(where: { $0.id == reel.id }) {
+                reels[idx] = updated
+            }
+        }
+        if selectedTool?.caseInsensitiveCompare(cleanOld) == .orderedSame {
+            selectedTool = cleanNew
+        }
+    }
+
+    public func deleteTool(name: String) async {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        ToolCatalogStore.shared.deleteTool(clean)
+
+        let affected = reels.filter { reel in
+            reel.aiTools.contains { $0.caseInsensitiveCompare(clean) == .orderedSame }
+        }
+        for reel in affected {
+            let next = reel.aiTools.filter { $0.caseInsensitiveCompare(clean) != .orderedSame }
+            if let updated = try? await repository.updateReel(id: reel.id, update: ReelUpdateRequest(aiTools: next)),
+               let idx = reels.firstIndex(where: { $0.id == reel.id }) {
+                reels[idx] = updated
+            }
+        }
+        if selectedTool?.caseInsensitiveCompare(clean) == .orderedSame {
+            selectedTool = nil
+        }
+    }
 }

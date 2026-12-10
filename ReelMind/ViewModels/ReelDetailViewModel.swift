@@ -69,6 +69,22 @@ public final class ReelDetailViewModel {
         isSaving = false
     }
 
+    public func updateTools(to tools: [String]) async {
+        isSaving = true
+        errorMessage = nil
+        let clean = tools
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        let update = ReelUpdateRequest(aiTools: clean)
+        do {
+            let updated = try await repository.updateReel(id: reel.id, update: update)
+            self.reel = updated
+        } catch {
+            self.errorMessage = "No se pudieron actualizar las herramientas: \(error.localizedDescription)"
+        }
+        isSaving = false
+    }
+
     public func copyToClipboard(text: String) {
         UIPasteboard.general.setItems(
             [[UTType.plainText.identifier: text]],

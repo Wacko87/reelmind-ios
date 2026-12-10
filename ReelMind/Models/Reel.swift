@@ -143,6 +143,7 @@ public struct ReelUpdateRequest: Codable, Sendable {
     public let folderId: String?
     public let mediaType: String?
     public let estimatedTime: String?
+    public let aiTools: [String]?
 
     enum CodingKeys: String, CodingKey {
         case status
@@ -152,6 +153,7 @@ public struct ReelUpdateRequest: Codable, Sendable {
         case folderId = "folder_id"
         case mediaType = "media_type"
         case estimatedTime = "estimated_time"
+        case aiTools = "ai_tools"
     }
 
     public init(
@@ -161,7 +163,8 @@ public struct ReelUpdateRequest: Codable, Sendable {
         tags: [String]? = nil,
         folderId: String? = nil,
         mediaType: String? = nil,
-        estimatedTime: String? = nil
+        estimatedTime: String? = nil,
+        aiTools: [String]? = nil
     ) {
         self.status = status
         self.userNotes = userNotes
@@ -170,5 +173,6 @@ public struct ReelUpdateRequest: Codable, Sendable {
         self.folderId = folderId
         self.mediaType = mediaType
         self.estimatedTime = estimatedTime
+        self.aiTools = aiTools
     }
 }
