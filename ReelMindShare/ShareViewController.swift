@@ -92,16 +92,9 @@ final class ShareViewController: UIViewController {
             return .failure(NSError(domain: "ReelMind", code: 400, userInfo: [NSLocalizedDescriptionKey: validationError]))
         }
 
-        let useServer = UserDefaults.appGroup.bool(forKey: "reelmind_use_server_mode")
         do {
-            if useServer {
-                let reel = try await APIClient.shared.analyzeReel(url: trimmedURL)
-                return .success(reel.title)
-            } else {
-                let reel = try await GeminiService.shared.analyzeContent(urlOrText: trimmedURL)
-                await LocalVaultService.shared.addOrUpdateReel(reel)
-                return .success(reel.title)
-            }
+            let reel = try await VaultRepository.shared.analyzeReel(url: trimmedURL)
+            return .success(reel.title)
         } catch {
             return .failure(error)
         }

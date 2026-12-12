@@ -3,89 +3,84 @@ import Foundation
 public final class VaultRepository: Sendable {
     public static let shared = VaultRepository()
 
-    private init() {}
+    private let localAdapter: any VaultStore
+    private let remoteAdapter: any VaultStore
+    private let modeProvider: @Sendable () -> Bool
+
+    /// The single seam used by every vault operation. Resolves on every call so a
+    /// runtime switch between standalone and server mode is picked up immediately.
+    public var activeStore: any VaultStore {
+        modeProvider() ? remoteAdapter : localAdapter
+    }
+
+    public init(
+        localAdapter: any VaultStore = LocalVaultAdapter(),
+        remoteAdapter: any VaultStore = RemoteAPIAdapter(),
+        modeProvider: @escaping @Sendable () -> Bool = {
+            UserDefaults.migrateSharedKeysIfNeeded()
+            return UserDefaults.appGroup.bool(forKey: "reelmind_use_server_mode")
+        }
+    ) {
+        self.localAdapter = localAdapter
+        self.remoteAdapter = remoteAdapter
+        self.modeProvider = modeProvider
+    }
 
     public var isServerModeEnabled: Bool {
-        UserDefaults.migrateSharedKeysIfNeeded()
-        return UserDefaults.appGroup.bool(forKey: "reelmind_use_server_mode")
+        modeProvider()
     }
+
+    public var hasAICredentials: Bool {
+        activeStore.hasAICredentials
+    }
+
+    // MARK: - Reels
 
     public func fetchReels(folderId: String? = nil, orgId: String? = nil) async throws -> [Reel] {
-        if isServerModeEnabled {
-            return try await APIClient.shared.fetchReels(folderId: folderId, orgId: orgId)
-        } else {
-            let all = await LocalVaultService.shared.loadReels()
-            return all.filter { reel in
-                if reel.orgId != orgId { return false }
-                if let folderId = folderId, !folderId.isEmpty {
-                    return reel.folderId == folderId
-                }
-                return true
-            }
-        }
+        try await activeStore.fetchReels(orgId: orgId, folderId: folderId)
     }
 
+    public func fetchReel(id: String) async throws -> Reel {
+        try await activeStore.fetchReel(id: id)
+    }
+
+    public func analyzeReel(url: String, folderId: String? = nil, orgId: String? = nil) async throws -> Reel {
+        let reel = try await activeStore.analyzeAndSaveReel(url: url, orgId: orgId)
+        guard let folderId, !folderId.isEmpty else { return reel }
+        return try await activeStore.updateReel(id: reel.id, request: ReelUpdateRequest(folderId: folderId))
+    }
+
+    public func updateReel(id: String, update: ReelUpdateRequest) async throws -> Reel {
+        try await activeStore.updateReel(id: id, request: update)
+    }
+
+    public func deleteReel(id: String) async throws {
+        try await activeStore.deleteReel(id: id)
+    }
+
+    // MARK: - Folders
+
     public func fetchFolders(orgId: String? = nil) async throws -> [Folder] {
-        if isServerModeEnabled {
-            return try await APIClient.shared.fetchFolders(orgId: orgId)
-        } else {
-            let folders = await LocalVaultService.shared.loadFolders()
-            let reels = await LocalVaultService.shared.loadReels().filter { $0.orgId == orgId }
-            return folders.map { folder in
-                let count = reels.filter { $0.folderId == folder.id }.count
-                var updated = folder
-                updated.reelCount = count
-                updated.totalReelCount = count
-                return updated
-            }
-        }
+        try await activeStore.fetchFolders(orgId: orgId)
     }
 
     public func createFolder(name: String, icon: String = "📁", orgId: String? = nil) async throws -> Folder {
-        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if isServerModeEnabled {
-            return try await APIClient.shared.createFolder(request: FolderCreateRequest(name: cleanName, icon: icon, orgId: orgId))
-        } else {
-            let folder = Folder(name: cleanName, icon: icon, orgId: orgId)
-            await LocalVaultService.shared.addFolder(folder)
-            return folder
-        }
+        try await activeStore.createFolder(name: name, icon: icon, orgId: orgId)
     }
 
     public func renameFolder(id: String, name: String) async throws {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if isServerModeEnabled {
-            try await APIClient.shared.updateFolder(id: id, name: cleanName)
-        } else {
-            await LocalVaultService.shared.renameFolder(id: id, name: cleanName)
-        }
+        _ = try await activeStore.updateFolder(id: id, name: cleanName, icon: nil)
     }
 
     public func deleteFolder(id: String) async throws {
-        if isServerModeEnabled {
-            try await APIClient.shared.deleteFolder(id: id)
-        } else {
-            await LocalVaultService.shared.deleteFolder(id: id)
-        }
+        try await activeStore.deleteFolder(id: id)
     }
 
-    public func analyzeReel(url: String, folderId: String? = nil, orgId: String? = nil) async throws -> Reel {
-        if isServerModeEnabled {
-            return try await APIClient.shared.analyzeReel(url: url, folderId: folderId, orgId: orgId)
-        } else {
-            var reel = try await GeminiService.shared.analyzeContent(urlOrText: url)
-            reel.folderId = folderId
-            reel.aiTools = []
-            await LocalVaultService.shared.addOrUpdateReel(reel)
-            return reel
-        }
-    }
+    // MARK: - Organizations
 
     public func fetchOrganizations() async throws -> [Organization] {
-        if isServerModeEnabled {
-            return try await APIClient.shared.fetchOrganizations()
-        }
-        return []
+        try await activeStore.fetchOrganizations()
     }
 
     public func createOrganization(name: String, description: String = "") async throws -> Organization {
@@ -95,43 +90,7 @@ public final class VaultRepository: Sendable {
         throw ReelMindError.serverNotConfigured
     }
 
-    public func updateReel(id: String, update: ReelUpdateRequest) async throws -> Reel {
-        if isServerModeEnabled {
-            return try await APIClient.shared.updateReel(id: id, update: update)
-        } else {
-            var existing = await LocalVaultService.shared.loadReels()
-            guard let index = existing.firstIndex(where: { $0.id == id }) else {
-                throw ReelMindError.serverError(message: "Reel not found in local vault.")
-            }
-            var reel = existing[index]
-            if let status = update.status { reel.status = status }
-            if let notes = update.userNotes { reel.userNotes = notes }
-            if let title = update.title { reel.title = title }
-            if let tags = update.tags { reel.tags = tags }
-            if let aiTools = update.aiTools { reel.aiTools = aiTools }
-            if let folderId = update.folderId {
-                if folderId.isEmpty {
-                    reel.folderId = nil
-                    reel.folderName = nil
-                } else {
-                    reel.folderId = folderId
-                    let folders = await LocalVaultService.shared.loadFolders()
-                    reel.folderName = folders.first(where: { $0.id == folderId })?.name
-                }
-            }
-            existing[index] = reel
-            await LocalVaultService.shared.saveReels(existing)
-            return reel
-        }
-    }
-
-    public func deleteReel(id: String) async throws {
-        if isServerModeEnabled {
-            try await APIClient.shared.deleteReel(id: id)
-        } else {
-            await LocalVaultService.shared.deleteReel(id: id)
-        }
-    }
+    // MARK: - Cross-space Operations
 
     public func copyReel(_ reel: Reel, toOrganization targetOrgId: String?) async throws -> Reel {
         if isServerModeEnabled {
@@ -207,44 +166,55 @@ public final class VaultRepository: Sendable {
     // MARK: - Saved Prompts (Personal & Organization Sync)
 
     public func fetchSavedPrompts(orgId: String? = nil) async throws -> [SavedPrompt] {
-        if isServerModeEnabled {
-            return try await APIClient.shared.fetchSavedPrompts(orgId: orgId)
-        } else {
-            let all = await LocalVaultService.shared.loadPrompts()
-            return all.filter { $0.orgId == orgId }
-        }
+        try await activeStore.fetchSavedPrompts(orgId: orgId)
     }
 
     public func createSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt {
-        if isServerModeEnabled {
-            return try await APIClient.shared.createSavedPrompt(prompt)
-        } else {
-            await LocalVaultService.shared.addOrUpdatePrompt(prompt)
-            return prompt
-        }
+        try await activeStore.createSavedPrompt(prompt)
     }
 
     public func updateSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt {
-        if isServerModeEnabled {
-            return try await APIClient.shared.updateSavedPrompt(id: prompt.id, prompt: prompt)
-        } else {
-            await LocalVaultService.shared.addOrUpdatePrompt(prompt)
-            return prompt
-        }
+        try await activeStore.updateSavedPrompt(prompt)
     }
 
     public func deleteSavedPrompt(id: String) async throws {
-        if isServerModeEnabled {
-            try await APIClient.shared.deleteSavedPrompt(id: id)
-        } else {
-            await LocalVaultService.shared.deletePrompt(id: id)
-        }
+        try await activeStore.deleteSavedPrompt(id: id)
     }
 
     public func analyzeAndTranslatePrompt(_ text: String, categories: [String]) async throws -> GeminiService.PromptAutoMetadata {
-        if isServerModeEnabled && !GeminiService.shared.hasApiKey {
-            return try await APIClient.shared.analyzeAndTranslateSavedPrompt(text, categories: categories)
+        // Server mode without a local Gemini key must not depend on on-device AI credentials.
+        if isServerModeEnabled && !localAdapter.hasAICredentials {
+            return try await remoteAdapter.analyzeAndTranslatePrompt(text, categories: categories)
         }
-        return try await GeminiService.shared.analyzeAndTranslatePrompt(text, availableCategories: categories)
+        return try await localAdapter.analyzeAndTranslatePrompt(text, categories: categories)
+    }
+
+    // MARK: - Data Purge
+
+    /// Wipes on-device vault data and, in server mode, deletes the remote account.
+    /// UI-specific state (`AppLockService`, view-model fields) stays in `SettingsViewModel`.
+    public func purgeAllData() async throws {
+        let serverMode = isServerModeEnabled
+        let hasToken = !(KeychainService.shared.get(key: "reelmind_api_token") ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .isEmpty
+
+        let store = activeStore
+        try await store.purgeAllData(deleteRemoteAccount: serverMode && hasToken)
+        if !store.isLocal {
+            try await localAdapter.purgeAllData(deleteRemoteAccount: false)
+        }
+
+        KeychainService.shared.delete(key: "reelmind_api_token")
+        KeychainService.shared.delete(key: "gemini_api_key")
+
+        let appGroupDefaults = UserDefaults.appGroup
+        for key in ["reelmind_server_url", "reelmind_use_server_mode", "gemini_model", "reelmind_custom_tools", "saved_prompt_categories_personal"] {
+            appGroupDefaults.removeObject(forKey: key)
+        }
+        for key in appGroupDefaults.dictionaryRepresentation().keys where key.hasPrefix("saved_prompt_categories_") {
+            appGroupDefaults.removeObject(forKey: key)
+        }
+        URLCache.shared.removeAllCachedResponses()
     }
 }

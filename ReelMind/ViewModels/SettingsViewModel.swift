@@ -225,30 +225,15 @@ public final class SettingsViewModel {
     }
 
     public func deleteAccountAndData() async {
-        if useServerMode && !apiToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            do {
-                try await APIClient.shared.deleteAccount()
-            } catch {
-                serverConnectionSuccess = false
-                serverStatusMessage = "Error eliminando cuenta en servidor: \(error.localizedDescription)"
-                return
-            }
-        }
-        KeychainService.shared.delete(key: "reelmind_api_token")
-        KeychainService.shared.delete(key: "gemini_api_key")
-        await LocalVaultService.shared.saveReels([])
-        await LocalVaultService.shared.savePrompts([])
-        await LocalVaultService.shared.saveFolders([])
-        let appGroupDefaults = UserDefaults.appGroup
-        for key in ["reelmind_server_url", "reelmind_use_server_mode", "gemini_model", "reelmind_custom_tools", "saved_prompt_categories_personal"] {
-            appGroupDefaults.removeObject(forKey: key)
-        }
-        for key in appGroupDefaults.dictionaryRepresentation().keys where key.hasPrefix("saved_prompt_categories_") {
-            appGroupDefaults.removeObject(forKey: key)
+        do {
+            try await VaultRepository.shared.purgeAllData()
+        } catch {
+            serverConnectionSuccess = false
+            serverStatusMessage = "Error eliminando cuenta en servidor: \(error.localizedDescription)"
+            return
         }
         AppLockService.shared.isBiometricEnabled = false
         AppLockService.shared.isLocked = false
-        URLCache.shared.removeAllCachedResponses()
         apiToken = ""
         geminiApiKey = ""
         serverURL = ""

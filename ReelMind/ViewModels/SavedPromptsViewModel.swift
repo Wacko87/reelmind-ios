@@ -51,20 +51,22 @@ public final class SavedPromptsViewModel {
     }
 
     public var filterBarCategories: [String] {
-        var ordered: [String] = []
-        var seen = Set<String>()
         var candidates = scopedPrompts.map(\.category)
+        var counts: [String: Int] = [:]
+        for prompt in scopedPrompts {
+            let key = prompt.category.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            guard !key.isEmpty else { continue }
+            counts[key, default: 0] += 1
+        }
+        // Keep the active filter visible even if its last prompt was removed.
         if let active = selectedCategoryFilter {
             candidates.append(active)
-        }
-        for name in candidates {
-            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty, !seen.contains(trimmed.lowercased()) {
-                seen.insert(trimmed.lowercased())
-                ordered.append(trimmed)
+            let key = active.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if !key.isEmpty {
+                counts[key, default: 0] += 1
             }
         }
-        return ordered.sorted()
+        return VaultCatalog.nonEmptyCategories(allCategories: candidates, counts: counts).sorted()
     }
 
     public var allKnownCategories: [String] {
@@ -212,7 +214,7 @@ public final class SavedPromptsViewModel {
         } else {
             targetList = personalPromptsCache
         }
-        return findDuplicate(title: prompt.title, content: prompt.content, englishContent: prompt.englishContent, in: targetList) != nil
+        return VaultCatalog.hasCounterpart(prompt: prompt, in: targetList)
     }
 
     public func isPromptInAllOrganizations(_ prompt: SavedPrompt) -> Bool {
@@ -236,12 +238,6 @@ public final class SavedPromptsViewModel {
         return joined.count > 44 ? String(joined.prefix(44)).trimmingCharacters(in: .whitespaces) + "…" : joined
     }
 
-    private static func normalize(_ text: String) -> String {
-        text.trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
-            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-    }
-
     public func findDuplicate(
         title: String,
         content: String,
@@ -249,17 +245,8 @@ public final class SavedPromptsViewModel {
         in list: [SavedPrompt],
         excludingId: String? = nil
     ) -> SavedPrompt? {
-        let normContent = Self.normalize(content)
-        let normEnglish = Self.normalize(englishContent)
-        let normTitle = Self.normalize(title)
-
-        return list.first { item in
-            if let excludingId, item.id == excludingId { return false }
-            if !normContent.isEmpty && Self.normalize(item.content) == normContent { return true }
-            if !normEnglish.isEmpty && !item.englishContent.isEmpty && Self.normalize(item.englishContent) == normEnglish { return true }
-            if !normTitle.isEmpty && Self.normalize(item.title) == normTitle { return true }
-            return false
-        }
+        let candidate = SavedPrompt(title: title, content: content, englishContent: englishContent)
+        return VaultCatalog.firstDuplicatePrompt(of: candidate, in: list, excludingId: excludingId)
     }
 
     @discardableResult
@@ -357,6 +344,17 @@ public final class SavedPromptsViewModel {
             self.errorMessage = error.localizedDescription
             return false
         }
+    }
+
+    // MARK: - AI Prompt Enrichment
+
+    /// Auto-title, categorize and translate a prompt through the vault's AI pipeline.
+    /// Keeps `VaultRepository` access inside the view model so views never call it directly.
+    public func analyzeAndTranslate(
+        text: String,
+        categories: [String]
+    ) async throws -> GeminiService.PromptAutoMetadata {
+        try await VaultRepository.shared.analyzeAndTranslatePrompt(text, categories: categories)
     }
 
     public func copyPrompt(_ prompt: SavedPrompt, toOrganization targetOrg: Organization?) async {

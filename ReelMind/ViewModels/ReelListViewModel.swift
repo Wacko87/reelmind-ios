@@ -100,8 +100,7 @@ public final class ReelListViewModel {
         } else {
             targetList = personalReelsCache
         }
-        let targetNorm = URLValidator.normalizedURL(reel.url)
-        return targetList.contains { URLValidator.normalizedURL($0.url) == targetNorm }
+        return VaultCatalog.hasCounterpart(reel: reel, in: targetList)
     }
 
     public func switchOrganization(to org: Organization?) async {

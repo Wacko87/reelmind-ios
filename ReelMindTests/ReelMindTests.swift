@@ -212,6 +212,56 @@ struct ReelMindTests {
         #expect(vm.serverStatusMessage?.contains("Términos") == true || vm.serverStatusMessage?.contains("Terms") == true)
     }
 
+    @Test("VaultRepository routes through the injected VaultStore seam")
+    func vaultRepositoryRoutesThroughInjectedStore() async throws {
+        let recorder = VaultCallRecorder()
+        let reel = Reel(
+            id: "seam-reel-1",
+            url: "https://www.instagram.com/reel/seam1/",
+            platform: "Instagram",
+            title: "Seam Reel",
+            summary: "Routed through VaultStore."
+        )
+        let prompt = SavedPrompt(id: "seam-prompt-1", title: "Seam Prompt", content: "contenido")
+        let mock = MockVaultStore(label: "local", recorder: recorder, reels: [reel], prompts: [prompt])
+
+        let repository = VaultRepository(
+            localAdapter: mock,
+            remoteAdapter: mock,
+            modeProvider: { false }
+        )
+
+        #expect(repository.isServerModeEnabled == false)
+        #expect(repository.hasAICredentials == true)
+
+        let reels = try await repository.fetchReels()
+        #expect(reels.map(\.id) == [reel.id])
+
+        let analyzed = try await repository.analyzeReel(url: reel.url)
+        #expect(analyzed.id == reel.id)
+
+        let prompts = try await repository.fetchSavedPrompts()
+        #expect(prompts.map(\.id) == [prompt.id])
+
+        #expect(recorder.calls == [
+            "local.fetchReels",
+            "local.analyzeAndSaveReel",
+            "local.fetchSavedPrompts"
+        ])
+
+        let remoteRecorder = VaultCallRecorder()
+        let remoteMock = MockVaultStore(label: "remote", recorder: remoteRecorder, reels: [reel], prompts: [prompt])
+        let remoteRepository = VaultRepository(
+            localAdapter: mock,
+            remoteAdapter: remoteMock,
+            modeProvider: { true }
+        )
+
+        _ = try await remoteRepository.fetchReels()
+        #expect(remoteRecorder.calls == ["remote.fetchReels"])
+        #expect(remoteRepository.activeStore.isLocal == false)
+    }
+
     @Test("ReelListViewModel creates, renames, and deletes reel folders locally")
     @MainActor
     func reelFoldersCRUD() async {
@@ -230,5 +280,233 @@ struct ReelMindTests {
             await vm.deleteFolder(created)
             #expect(vm.folders.contains { $0.id == created.id } == false)
         }
+    }
+
+    // MARK: - VaultCatalog
+
+    @Test("VaultCatalog normalizes prompt keys across ES/EN whitespace and case")
+    func vaultCatalogNormalizesPromptKeys() {
+        #expect(
+            VaultCatalog.normalizedPromptKey(spanish: "  Actúa   como\narquitecto ", english: "")
+                == "actúa como arquitecto"
+        )
+        let spaced = VaultCatalog.normalizedPromptKey(
+            spanish: "Resume este  vídeo",
+            english: "  Summarize THIS video "
+        )
+        let tight = VaultCatalog.normalizedPromptKey(
+            spanish: "resume este vídeo",
+            english: "summarize this video"
+        )
+        #expect(spaced == tight)
+        #expect(VaultCatalog.normalizedPromptKey(spanish: "", english: "") == "")
+        #expect(VaultCatalog.normalizedPromptKey(spanish: "  ", english: "Hola") == "hola")
+    }
+
+    @Test("VaultCatalog detects duplicate prompts and honors excludingId")
+    func vaultCatalogDetectsDuplicatePrompts() {
+        let existing = SavedPrompt(
+            id: "p1",
+            title: "Arquitecto",
+            content: "Actúa como arquitecto SwiftUI",
+            englishContent: "Act as a SwiftUI architect",
+            category: "Código"
+        )
+        let sameContent = SavedPrompt(
+            id: "p2",
+            title: "Otro",
+            content: "  actúa   como ARQUITECTO swiftui ",
+            englishContent: ""
+        )
+        let sameEnglish = SavedPrompt(
+            id: "p3",
+            title: "Otro",
+            content: "Contenido distinto",
+            englishContent: "act as a  swiftui ARCHITECT"
+        )
+        let sameTitle = SavedPrompt(
+            id: "p4",
+            title: " arquitecto ",
+            content: "Contenido distinto",
+            englishContent: ""
+        )
+        let different = SavedPrompt(
+            id: "p5",
+            title: "Marketing",
+            content: "Escribe un copy",
+            englishContent: "Write a copy"
+        )
+
+        #expect(VaultCatalog.isDuplicatePrompt(sameContent, in: [existing]))
+        #expect(VaultCatalog.isDuplicatePrompt(sameEnglish, in: [existing]))
+        #expect(VaultCatalog.isDuplicatePrompt(sameTitle, in: [existing]))
+        #expect(VaultCatalog.isDuplicatePrompt(existing, in: [existing], excludingId: "p1") == false)
+        #expect(VaultCatalog.isDuplicatePrompt(different, in: [existing]) == false)
+        #expect(VaultCatalog.hasCounterpart(prompt: sameContent, in: [existing]))
+        #expect(VaultCatalog.hasCounterpart(prompt: different, in: [existing]) == false)
+
+        // Same text stored in the opposite language field is still a duplicate.
+        let spanishOnly = SavedPrompt(id: "p6", title: "Uno", content: "Texto único", englishContent: "")
+        let englishOnly = SavedPrompt(id: "p7", title: "Dos", content: "", englishContent: "texto único")
+        #expect(VaultCatalog.isDuplicatePrompt(englishOnly, in: [spanishOnly]))
+        #expect(VaultCatalog.isDuplicatePrompt(spanishOnly, in: [englishOnly]))
+    }
+
+    @Test("VaultCatalog detects duplicate reels using normalized URLs")
+    func vaultCatalogDetectsDuplicateReels() {
+        let reel = Reel(
+            id: "r1",
+            url: "https://www.instagram.com/reel/ABC123/?igsh=tracking",
+            platform: "Instagram",
+            title: "Reel",
+            summary: ""
+        )
+        #expect(VaultCatalog.isDuplicateReel(url: "https://instagram.com/reel/ABC123", in: [reel]))
+        #expect(
+            VaultCatalog.isDuplicateReel(
+                url: "https://www.instagram.com/reel/ABC123/?igsh=tracking",
+                in: [reel],
+                excludingId: "r1"
+            ) == false
+        )
+        #expect(VaultCatalog.isDuplicateReel(url: "https://instagram.com/reel/OTHER", in: [reel]) == false)
+        #expect(VaultCatalog.hasCounterpart(reel: reel, in: [reel]))
+    }
+
+    @Test("VaultCatalog hides empty categories while preserving order")
+    func vaultCatalogFiltersEmptyCategories() {
+        let all = ["Diseño", "Código", "Marketing", "  código ", "Seguridad"]
+        let counts = ["Diseño": 2, "CÓDIGO": 1, "Marketing": 0]
+        #expect(
+            VaultCatalog.nonEmptyCategories(allCategories: all, counts: counts)
+                == ["Diseño", "Código"]
+        )
+    }
+
+    @Test("VaultCatalog hides folders without reels")
+    func vaultCatalogFiltersEmptyFolders() {
+        let empty = Folder(id: "f1", name: "Vacía", reelCount: 0, totalReelCount: 0)
+        let filled = Folder(id: "f2", name: "Llena", reelCount: 0, totalReelCount: 3)
+        #expect(VaultCatalog.nonEmptyFolders([empty, filled]).map(\.id) == ["f2"])
+        #expect(VaultCatalog.isNonEmptyFolder(empty) == false)
+        #expect(VaultCatalog.isNonEmptyFolder(filled) == true)
+    }
+}
+
+// MARK: - VaultStore Seam Test Doubles
+
+private final class VaultCallRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: [String] = []
+
+    func record(_ call: String) {
+        lock.lock()
+        storage.append(call)
+        lock.unlock()
+    }
+
+    var calls: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return storage
+    }
+}
+
+private struct MockVaultStore: VaultStore {
+    let label: String
+    let recorder: VaultCallRecorder
+    let reels: [Reel]
+    let prompts: [SavedPrompt]
+
+    var isLocal: Bool { label == "local" }
+    var hasAICredentials: Bool { true }
+
+    private func record(_ call: String) {
+        recorder.record("\(label).\(call)")
+    }
+
+    func fetchReels(orgId: String?, folderId: String?) async throws -> [Reel] {
+        record("fetchReels")
+        return reels
+    }
+
+    func fetchReel(id: String) async throws -> Reel {
+        record("fetchReel")
+        guard let reel = reels.first(where: { $0.id == id }) else {
+            throw ReelMindError.serverError(message: "Missing mock reel.")
+        }
+        return reel
+    }
+
+    func analyzeAndSaveReel(url: String, orgId: String?) async throws -> Reel {
+        record("analyzeAndSaveReel")
+        guard let reel = reels.first else {
+            throw ReelMindError.serverError(message: "Missing mock reel.")
+        }
+        return reel
+    }
+
+    func updateReel(id: String, request: ReelUpdateRequest) async throws -> Reel {
+        record("updateReel")
+        guard let reel = reels.first(where: { $0.id == id }) else {
+            throw ReelMindError.serverError(message: "Missing mock reel.")
+        }
+        return reel
+    }
+
+    func deleteReel(id: String) async throws {
+        record("deleteReel")
+    }
+
+    func fetchFolders(orgId: String?) async throws -> [Folder] {
+        record("fetchFolders")
+        return []
+    }
+
+    func createFolder(name: String, icon: String, orgId: String?) async throws -> Folder {
+        record("createFolder")
+        return Folder(name: name, icon: icon, orgId: orgId)
+    }
+
+    func updateFolder(id: String, name: String?, icon: String?) async throws -> Folder {
+        record("updateFolder")
+        return Folder(id: id, name: name ?? "")
+    }
+
+    func deleteFolder(id: String) async throws {
+        record("deleteFolder")
+    }
+
+    func fetchOrganizations() async throws -> [Organization] {
+        record("fetchOrganizations")
+        return []
+    }
+
+    func fetchSavedPrompts(orgId: String?) async throws -> [SavedPrompt] {
+        record("fetchSavedPrompts")
+        return prompts
+    }
+
+    func createSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt {
+        record("createSavedPrompt")
+        return prompt
+    }
+
+    func updateSavedPrompt(_ prompt: SavedPrompt) async throws -> SavedPrompt {
+        record("updateSavedPrompt")
+        return prompt
+    }
+
+    func deleteSavedPrompt(id: String) async throws {
+        record("deleteSavedPrompt")
+    }
+
+    func analyzeAndTranslatePrompt(_ text: String, categories: [String]) async throws -> GeminiService.PromptAutoMetadata {
+        record("analyzeAndTranslatePrompt")
+        return GeminiService.PromptAutoMetadata(title: "Mock", category: "General", spanish_content: nil, english_content: text)
+    }
+
+    func purgeAllData(deleteRemoteAccount: Bool) async throws {
+        record("purgeAllData")
     }
 }
